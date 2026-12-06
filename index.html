@@ -81,11 +81,13 @@ input,select{min-height:40px;border:1px solid var(--line);border-radius:8px;back
 .item .x{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:1.2rem;cursor:pointer}
 .item .x:hover{background:var(--soft);color:var(--alert)}
 .empty{color:var(--muted);font-size:.9rem;margin:0 0 10px}
-.add{display:grid;grid-template-columns:minmax(0,1fr) 5rem 5.5rem 5.5rem auto;gap:8px}
-.add.wk{grid-template-columns:minmax(0,1.3fr) 5.5rem minmax(0,1fr) auto}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 5rem 6.5rem 6.5rem auto;gap:8px}
+.add.wk{grid-template-columns:minmax(0,1.3fr) 7rem minmax(0,1fr) auto}
 .add .full{grid-column:1/-1}
 .add.wk .wnote{grid-column:1/3}
 .add.wk .wburn{grid-column:3/-1}
+.add.wk.dist .wnote{grid-column:1/2}
+.add.wk .wdist{grid-column:2/3}
 .review{display:grid;gap:12px}
 .review h4{margin:0 0 2px;font-size:.85rem;color:var(--muted);font-weight:500}
 .review p{margin:0}
@@ -100,7 +102,7 @@ input,select{min-height:40px;border:1px solid var(--line);border-radius:8px;back
   .add .nm,.add .tp{grid-column:1/-1}
   .add:not(.wk) .btn{grid-column:1/-1}
   .add.wk{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
-  .add.wk .wnote,.add.wk .wburn{grid-column:1/-1}
+  .add.wk .wnote,.add.wk.dist .wnote,.add.wk .wburn,.add.wk .wdist{grid-column:1/-1}
   .meters{gap:8px}
   .meters{grid-template-columns:repeat(2,minmax(0,1fr))}
   .item .num{white-space:normal;max-width:42%;text-align:end}
@@ -193,7 +195,7 @@ document.documentElement.setAttribute('lang','he');
 var DEFAULTS={kcal:1670,protein:55,fiber:25,workouts:7,minutes:210,height:160,age:56,sex:'f',activity:'mid'};
 var ACT=[['low','מעט: עבודה בישיבה ואימון נדיר',1.2],['light','קלה: 1–3 אימונים בשבוע',1.375],['mid','בינונית: 30–60 דקות פעילות כמעט כל יום',1.55],['high','גבוהה: אימון יומי ארוך ועבודה פעילה',1.725]];
 var MEALS=[['breakfast','ארוחת בוקר'],['lunch','ארוחת צהריים'],['dinner','ארוחת ערב'],['snacks','נשנושים']];
-var TYPES=['הליכה','ריצה','אימון כוח','אופניים','שחייה','יוגה / פילאטיס','אימון אינטרוולים','אחר'];
+var TYPES=['הליכה','ריצה','אימון כוח','אופניים','שחייה','יוגה','פילאטיס','אימון אינטרוולים','אחר'];
 var INT={low:'קלה',mid:'בינונית',high:'גבוהה'};
 var WD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 var TABS=[['day','יום'],['week','שבוע'],['month','חודש'],['weight','משקל']];
@@ -220,6 +222,21 @@ var state={view:'day',date:todayISO(),wMonth:monthOf(todayISO()),days:{},weights
 var col=null;
 var sampleFn=null,imgOK=false,estimating=new Set(),summarizing=new Set(),analyzing=new Set();
 var INT_EN={low:'light',mid:'moderate',high:'high'};
+var DIST_TYPES=['הליכה','ריצה'];
+function hasDist(type){return DIST_TYPES.indexOf(type)>=0;}
+function paceOf(w){return (w.distance>0&&w.minutes>0)?w.minutes/w.distance:0;}
+function paceTxt(mpk){var t=Math.round(mpk*60);return Math.floor(t/60)+':'+pad(t%60);}
+function distEn(w){
+  var p=paceOf(w);
+  return p?', distance '+w.distance+' km (pace '+paceTxt(p)+' min/km, speed '+(Math.round(w.distance/w.minutes*600)/10)+' km/h)':'';
+}
+function syncDist(){
+  var f=document.querySelector('form[data-form="work"]'),tp=document.getElementById('wt'),di=document.getElementById('wd');
+  if(!f||!tp||!di) return;
+  var on=hasDist(tp.value);
+  di.hidden=!on;f.classList.toggle('dist',on);
+  if(!on) di.value='';
+}
 
 /* ---------- persistence ---------- */
 var queues=new Map();
@@ -370,7 +387,8 @@ async function estimateWorkout(k,id){
     var res=await sampleFn.json(
       'You estimate energy expenditure for a fitness diary. Estimate the total calories (kcal) burned during the workout session below. '+
       'Body weight: '+(wkg?wkg+' kg':'unknown, assume an average adult')+'. Height: '+(state.settings.height||160)+' cm. Age: '+(state.settings.age||56)+', sex: '+(state.settings.sex==='m'?'male':'female')+'. Use these to personalise the estimate. '+
-      'Workout: '+w.type+', '+w.minutes+' minutes, intensity '+(INT_EN[w.intensity]||'moderate')+(w.note?', note: '+w.note:'')+'. '+
+      'Workout: '+w.type+', '+w.minutes+' minutes, intensity '+(INT_EN[w.intensity]||'moderate')+distEn(w)+(w.note?', note: '+w.note:'')+'. '+
+      (paceOf(w)?'A distance was given: base the estimate on body weight, distance and the pace or speed it implies (for walking, faster speeds burn more per km; for running, energy cost per km is roughly constant), and let the pace take precedence over the stated intensity. Give the gross calories for the whole session. ':'')+
       'Reply with only a JSON object in this form: {"kcal": 300}',
       {modelTier:'quick'}
     );
@@ -392,7 +410,7 @@ async function estimateWorkout(k,id){
 function daySig(d){
   return JSON.stringify([
     MEALS.map(function(m){return (d.meals&&d.meals[m[0]]||[]).map(function(i){return [i.name,i.kcal,i.protein,i.fiber];});}),
-    (d.workouts||[]).map(function(w){return [w.type,w.minutes,w.intensity,w.burned];})
+    (d.workouts||[]).map(function(w){return [w.type,w.minutes,w.distance||0,w.intensity,w.burned];})
   ]);
 }
 async function summarize(k){
@@ -409,7 +427,7 @@ async function summarize(k){
     }).join('; '));
   });
   var works=(d.workouts||[]).map(function(w){
-    return w.type+', '+w.minutes+' min, intensity '+(INT_EN[w.intensity]||'moderate')+(w.burned>0?', about '+w.burned+' kcal burned'+(w.burnedEst?' (estimated)':''):'')+(w.note?', note: '+w.note:'');
+    return w.type+', '+w.minutes+' min, intensity '+(INT_EN[w.intensity]||'moderate')+distEn(w)+(w.burned>0?', about '+w.burned+' kcal burned'+(w.burnedEst?' (estimated)':''):'')+(w.note?', note: '+w.note:'');
   });
   var prompt=
     'You are a supportive, practical nutrition and fitness coach writing a short end-of-day review, in Hebrew, for a person who tracks their food and exercise. '+
@@ -559,7 +577,7 @@ async function summarizeMonth(mk){
   var lines=logged.map(function(k){
     var d=state.days[k],t=totals(d),foods=[];
     MEALS.forEach(function(m){(d.meals[m[0]]||[]).forEach(function(i){foods.push(i.name);});});
-    var ws=(d.workouts||[]).map(function(w){return w.type+' '+w.minutes+' min';});
+    var ws=(d.workouts||[]).map(function(w){return w.type+' '+w.minutes+' min'+(w.distance>0?' '+w.distance+' km':'');});
     return k+': '+t.kcal+' kcal, '+t.protein+' g protein, '+t.fiber+' g fibre; foods: '+foods.join(', ').slice(0,260)+(ws.length?'; workouts: '+ws.join(', '):'');
   });
   var before=weightKeys().filter(function(x){return x<mk;}),pk=before.length?before[before.length-1]:null;
@@ -836,19 +854,20 @@ function viewDay(){
       if(estimating.has(w.id)) bt=' · מחשב קק״ל…';
       else if(w.burned>0) bt=' · '+(w.burnedEst?'≈ ':'')+nf(w.burned)+' קק״ל';
       else if(sampleFn) bt=' · <button class="btn link" data-act="estimate-work" data-id="'+w.id+'">חישוב קק״ל</button>';
-      return '<li class="item"><span class="in">'+esc(w.type)+(w.note?' · '+esc(w.note):'')+'</span><span class="num">'+nf(w.minutes)+' דק׳ · '+(INT[w.intensity]||'')+bt+'</span><button class="x" data-act="del-work" data-id="'+w.id+'" aria-label="מחיקת אימון">×</button></li>';
+      return '<li class="item"><span class="in">'+esc(w.type)+(w.note?' · '+esc(w.note):'')+'</span><span class="num">'+nf(w.minutes)+' דק׳ · '+(w.distance>0?kgf(w.distance)+' ק״מ · קצב '+paceTxt(paceOf(w))+' לק״מ':(INT[w.intensity]||''))+bt+'</span><button class="x" data-act="del-work" data-id="'+w.id+'" aria-label="מחיקת אימון">×</button></li>';
     }).join('')+'</ul>';
   }else{
     h+='<p class="empty">עוד לא הוזן אימון ליום הזה.</p>';
   }
-  h+='<form class="add wk" data-form="work">'+
+  h+='<form class="add wk dist" data-form="work">'+
     '<select class="tp" id="wt" name="type" aria-label="סוג אימון" data-keep>'+TYPES.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>'+
     '<input id="wm" name="minutes" type="number" inputmode="numeric" min="1" max="600" placeholder="דקות" aria-label="משך באימון בדקות" required data-keep>'+
     '<select id="wi" name="intensity" aria-label="עצימות" data-keep><option value="low">עצימות קלה</option><option value="mid" selected>עצימות בינונית</option><option value="high">עצימות גבוהה</option></select>'+
     '<button class="btn primary" type="submit">הוסף</button>'+
     '<input class="wnote" id="wn" name="note" placeholder="הערה (לא חובה)" aria-label="הערה לאימון" autocomplete="off" data-keep>'+
+    '<input class="wdist" id="wd" name="distance" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="מרחק (ק״מ)" aria-label="מרחק בקילומטרים" data-keep>'+
     '<input class="wburn" id="wb" name="burned" type="number" inputmode="numeric" min="0" max="5000" placeholder="קק״ל שנשרפו (לא חובה)" aria-label="קלוריות שנשרפו באימון" data-keep></form>'+
-    (sampleFn?'<p class="sub" style="margin:8px 0 0">אם לא מזינים קלוריות שנשרפו, הן יחושבו אוטומטית לפי סוג האימון, משכו והעצימות, ועל בסיס המשקל והגובה שלך'+(latestWeight()?'.':'. עוד לא הוזן משקל, ולכן החישוב מניח אדם בוגר ממוצע. אפשר להזין משקל בלשונית "משקל".')+'</p>':'')+'</section>';
+    (sampleFn?'<p class="sub" style="margin:8px 0 0">אם לא מזינים קלוריות שנשרפו, הן יחושבו אוטומטית לפי סוג האימון, משכו והעצימות (ובהליכה או ריצה גם לפי המרחק והקצב), ועל בסיס המשקל והגובה שלך'+(latestWeight()?'.':'. עוד לא הוזן משקל, ולכן החישוב מניח אדם בוגר ממוצע. אפשר להזין משקל בלשונית "משקל".')+'</p>':'')+'</section>';
   h+=fbHtml(dayFeedback(k),'המשוב להיום');
   h+=reviewHtml(k,d);
   return h;
@@ -1016,6 +1035,7 @@ function render(){
   var v=state.view==='day'?viewDay():state.view==='week'?viewWeek():state.view==='month'?viewMonth():viewWeight();
   $('#view').innerHTML=v;
   Object.keys(saved).forEach(function(id){var el=document.getElementById(id);if(el&&el.hasAttribute('data-keep')) el.value=saved[id];});
+  syncDist();
   if(focusId){
     var f=document.getElementById(focusId);
     if(f){f.focus();try{if(sel) f.setSelectionRange(sel[0],sel[1]);}catch(e){}}
@@ -1107,10 +1127,11 @@ document.addEventListener('submit',function(e){
     var minutes=Math.round(+fd.get('minutes')||0);
     if(minutes<1) return;
     var type=String(fd.get('type')),intensity=String(fd.get('intensity')),note=String(fd.get('note')||'').trim();
+    var distance=hasDist(type)?Math.max(0,Math.round((+fd.get('distance')||0)*100)/100):0;
     var burned=Math.max(0,Math.round(+fd.get('burned')||0));
     f.reset();
     var workId=rid(),workDate=state.date;
-    mutateDay(workDate,function(d){d.workouts.push({id:workId,type:type,minutes:minutes,intensity:intensity,note:note,burned:burned});});
+    mutateDay(workDate,function(d){d.workouts.push({id:workId,type:type,minutes:minutes,distance:distance,intensity:intensity,note:note,burned:burned});});
     if(sampleFn&&!burned) estimateWorkout(workDate,workId);
   }else if(kind==='goals'){
     var g={};
@@ -1148,6 +1169,7 @@ document.addEventListener('submit',function(e){
 });
 document.addEventListener('change',function(e){
   var t=e.target;
+  if(t.id==='wt'){syncDist();return;}
   if(t.id==='jump'&&/^\d{4}-\d{2}-\d{2}$/.test(t.value)){state.date=clampDate(t.value);render();}
   else if(t.id==='wmonth'&&/^\d{4}-\d{2}$/.test(t.value)){state.wMonth=t.value;render();}
   else if(t.dataset&&t.dataset.photo&&t.files&&t.files[0]){
