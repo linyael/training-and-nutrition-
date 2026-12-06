@@ -1,0 +1,1103 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>מעקב תזונה ואימון</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;600&display=swap">
+<style>
+/* Layout: one calm column. Day = entry form per meal; week = bar chart; month = calendar; weight = trend line. */
+:root{
+  --bg:#F3F7F6; --surface:#FFFFFF; --ink:#14201D; --muted:#566660; --line:#D7E1DE; --soft:#E8F0EE;
+  --food:#0F766E; --food-soft:#D3ECE8; --move:#4A56C6; --move-soft:#E0E3F8; --on-accent:#FFFFFF;
+  --good:#2A8A55; --warn:#9A6408; --alert:#B03838;
+  --good-bg:#E0F1E7; --warn-bg:#F7EBD0; --alert-bg:#F5DDDD; --info-bg:#E6EDEB;
+  --font-body:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-head:'Rubik','Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1715; --surface:#17221F; --ink:#E8F0ED; --muted:#9DB0AA; --line:#2B3A36; --soft:#1F2D29;
+    --food:#3CC0B3; --food-soft:#153B37; --move:#97A1F2; --move-soft:#25295A; --on-accent:#062A26;
+    --good:#5CC88A; --warn:#E0B04F; --alert:#EE8A8A;
+    --good-bg:#163325; --warn-bg:#3A2E12; --alert-bg:#3D1F1F; --info-bg:#1E2B28;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1715; --surface:#17221F; --ink:#E8F0ED; --muted:#9DB0AA; --line:#2B3A36; --soft:#1F2D29;
+  --food:#3CC0B3; --food-soft:#153B37; --move:#97A1F2; --move-soft:#25295A; --on-accent:#062A26;
+  --good:#5CC88A; --warn:#E0B04F; --alert:#EE8A8A;
+  --good-bg:#163325; --warn-bg:#3A2E12; --alert-bg:#3D1F1F; --info-bg:#1E2B28;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:1.5rem}
+h2{font-size:1.25rem}
+h3{font-size:1.02rem}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--food);border-color:var(--food);color:var(--on-accent);font-weight:500}
+.btn.link{border:0;background:none;color:var(--food);text-decoration:underline;padding:0 6px;min-height:32px}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--food);outline-offset:2px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:var(--soft);border-radius:12px;margin-bottom:16px}
+.tabs button{min-height:42px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-weight:500;color:var(--muted)}
+.tabs button[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.note{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:var(--warn-bg);color:var(--ink);font-size:.9rem}
+.nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:8px}
+.navtitle{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tag{font-size:.78rem;color:var(--food);font-weight:500}
+.jump{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--muted);font-size:.9rem}
+input,select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 10px;min-width:0;width:100%}
+.jump input{width:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.nudge{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--food-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.95rem}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.meter{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.meter .l{font-size:.82rem;color:var(--muted)}
+.meter .v{font-family:var(--font-head);font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.meter .v small{font-weight:400;color:var(--muted);font-size:.8rem}
+.track{height:6px;background:var(--soft);border-radius:3px;margin-top:8px;overflow:hidden}
+.fill{height:100%;background:var(--food);border-radius:3px}
+.fill.move{background:var(--move)}
+.fill.over{background:var(--warn)}
+.mealhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.mealsum{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.items{list-style:none;margin:0 0 10px;padding:0}
+.item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .in{flex:1;min-width:0;overflow-wrap:anywhere}
+.item .num{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.item .x{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:1.2rem;cursor:pointer}
+.item .x:hover{background:var(--soft);color:var(--alert)}
+.empty{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 7rem auto;gap:8px}
+.add.wk{grid-template-columns:minmax(0,1.3fr) 5.5rem minmax(0,1fr) auto}
+.add .full{grid-column:1/-1}
+.add.wk .wnote{grid-column:1/3}
+.add.wk .wburn{grid-column:3/-1}
+.review{display:grid;gap:12px}
+.review h4{margin:0 0 2px;font-size:.85rem;color:var(--muted);font-weight:500}
+.review p{margin:0}
+.review .tipbox{background:var(--food-soft);border-radius:10px;padding:9px 12px}
+.st{font-weight:500}
+.st.ok{color:var(--good)}
+.st.warn{color:var(--warn)}
+.st.alert{color:var(--alert)}
+.topbtns{display:flex;gap:8px}
+@media (max-width:560px){
+  .add{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  .add .nm,.add .tp{grid-column:1/-1}
+  .add.wk{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  .add.wk .wnote,.add.wk .wburn{grid-column:1/-1}
+  .meters{gap:8px}
+  .meter{padding:10px}
+}
+.fbhead{margin-bottom:8px}
+.fb{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fb li{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:var(--info-bg)}
+.fb li i{font-style:normal;font-weight:700;width:1.2em;flex:none;text-align:center}
+.fb li.good{background:var(--good-bg)} .fb li.good i{color:var(--good)}
+.fb li.warn{background:var(--warn-bg)} .fb li.warn i{color:var(--warn)}
+.fb li.alert{background:var(--alert-bg)} .fb li.alert i{color:var(--alert)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile .l{font-size:.8rem;color:var(--muted)}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.tile .s{font-size:.78rem;color:var(--muted)}
+.plot{position:relative;height:160px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;border-bottom:1px solid var(--line)}
+.tline{position:absolute;inset-inline:0;bottom:var(--t);border-top:1px dashed var(--muted);pointer-events:none}
+.tline span{position:absolute;inset-inline-start:0;bottom:2px;font-size:.72rem;color:var(--muted);background:var(--surface);padding:0 4px}
+.col{border:0;background:transparent;padding:0;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;height:100%}
+.col:disabled{cursor:default;opacity:.35}
+.bar{display:block;width:62%;min-height:2px;border-radius:5px 5px 0 0;background:var(--muted)}
+.bar.ok{background:var(--food)} .bar.off{background:var(--warn)} .bar.none{background:var(--line)}
+.cols{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:6px;text-align:center;font-size:.8rem}
+.cols b{display:block;font-weight:500;font-variant-numeric:tabular-nums}
+.cols span{display:block;color:var(--muted)}
+.cols em{display:block;font-style:normal;color:var(--move);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--muted)}
+.dot.ok{background:var(--food)} .dot.off{background:var(--warn)} .dot.log{background:var(--muted)}
+.dot.mv{border-radius:3px;background:var(--move)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{text-align:center;font-size:.78rem;color:var(--muted);padding-bottom:2px}
+.cell{min-height:58px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;cursor:pointer;text-align:start}
+.cell:disabled{opacity:.35;cursor:default}
+.cell.today{border-color:var(--food);box-shadow:inset 0 0 0 1px var(--food)}
+.cell .n{font-size:.8rem;font-variant-numeric:tabular-nums}
+.cell .mks{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.mk{display:inline-block}
+.mk.f{width:9px;height:9px;border-radius:50%}
+.mk.f.ok{background:var(--food)} .mk.f.off{background:var(--warn)} .mk.f.log{background:var(--muted)}
+.mk.m{font-size:.68rem;line-height:1;padding:2px 4px;border-radius:4px;background:var(--move-soft);color:var(--ink);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:.8rem}
+.wform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.wform label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+@media (max-width:560px){.wform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wform button{grid-column:1/-1}}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
+.goals label{display:grid;gap:4px;font-size:.82rem;color:var(--muted)}
+@media (max-width:640px){.goals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.goals .act{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub{color:var(--muted);font-size:.88rem;margin:4px 0 12px}
+svg text{font-family:var(--font-body)}
+.tx{fill:var(--muted);font-size:11px}
+.gl{stroke:var(--line);stroke-width:1}
+.ln{fill:none;stroke:var(--food);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.pt{fill:var(--surface);stroke:var(--food);stroke-width:2.5}
+.pv{fill:var(--ink);font-size:12px;font-weight:500}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:20;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .25s ease}}
+</style>
+
+<div class="wrap" id="app" dir="rtl" lang="he">
+  <div class="top">
+    <h1>מעקב תזונה ואימון</h1>
+    <div class="topbtns">
+      <button class="btn" id="btnLabs" data-act="labs" aria-expanded="false">בדיקות דם</button>
+      <button class="btn" id="btnGoals" data-act="goals" aria-expanded="false">יעדים</button>
+    </div>
+  </div>
+  <section id="goals" hidden></section>
+  <section id="labs" hidden></section>
+  <nav class="tabs" id="tabs" aria-label="תצוגות"></nav>
+  <p class="note" id="status" hidden></p>
+  <main id="view"></main>
+  <div id="toast" role="status" hidden></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+document.documentElement.setAttribute('dir','rtl');
+document.documentElement.setAttribute('lang','he');
+
+var DEFAULTS={kcal:1670,protein:55,workouts:7,minutes:210,height:160,age:56,sex:'f',activity:'mid'};
+var ACT=[['low','מעט: עבודה בישיבה ואימון נדיר',1.2],['light','קלה: 1–3 אימונים בשבוע',1.375],['mid','בינונית: 30–60 דקות פעילות כמעט כל יום',1.55],['high','גבוהה: אימון יומי ארוך ועבודה פעילה',1.725]];
+var MEALS=[['breakfast','ארוחת בוקר'],['lunch','ארוחת צהריים'],['dinner','ארוחת ערב'],['snacks','נשנושים']];
+var TYPES=['הליכה','ריצה','אימון כוח','אופניים','שחייה','יוגה / פילאטיס','אימון אינטרוולים','אחר'];
+var INT={low:'קלה',mid:'בינונית',high:'גבוהה'};
+var WD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+var TABS=[['day','יום'],['week','שבוע'],['month','חודש'],['weight','משקל']];
+
+var fDay=new Intl.DateTimeFormat('he-IL',{weekday:'long',day:'numeric',month:'long'});
+var fShort=new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'numeric'});
+var fRange=new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'long'});
+var fMonth=new Intl.DateTimeFormat('he-IL',{month:'long',year:'numeric'});
+var fMonthShort=new Intl.DateTimeFormat('he-IL',{month:'short',year:'2-digit'});
+
+function pad(n){return String(n).padStart(2,'0');}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parse(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]||1);}
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function todayISO(){return iso(new Date());}
+function monthOf(s){return s.slice(0,7);}
+function nf(n){return Math.round(n).toLocaleString('he-IL');}
+function kgf(n){return Number(n).toLocaleString('he-IL',{maximumFractionDigits:1});}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function rid(){return Math.random().toString(36).slice(2,9);}
+function $(s){return document.querySelector(s);}
+
+var state={view:'day',date:todayISO(),wMonth:monthOf(todayISO()),days:{},weights:{},settings:Object.assign({},DEFAULTS),goalsOpen:false,labsOpen:false,monthReviews:{},mode:'loading'};
+var col=null;
+var sampleFn=null,estimating=new Set(),summarizing=new Set();
+var INT_EN={low:'light',mid:'moderate',high:'high'};
+
+/* ---------- persistence ---------- */
+var queues=new Map();
+function persist(id,data){
+  if(!col) return;
+  var run=function(retry){
+    var op=data===null?col.doc(id).delete():col.doc(id).set(data);
+    return op.catch(function(e){
+      if(retry&&e&&e.code==='unavailable'){return new Promise(function(r){setTimeout(r,800);}).then(function(){return run(false);});}
+      toast('השמירה נכשלה. נסה שוב בעוד רגע.');
+    });
+  };
+  var p=(queues.get(id)||Promise.resolve()).then(function(){return run(true);});
+  queues.set(id,p);
+}
+function blankDay(k){return {date:k,meals:{breakfast:[],lunch:[],dinner:[],snacks:[]},workouts:[]};}
+function mutateDay(k,fn){
+  var d=JSON.parse(JSON.stringify(state.days[k]||blankDay(k)));
+  d.meals=d.meals||{};
+  MEALS.forEach(function(m){d.meals[m[0]]=d.meals[m[0]]||[];});
+  d.workouts=d.workouts||[];
+  fn(d);
+  state.days[k]=d;
+  persist('d_'+k,d);
+  render();
+}
+function ingest(snap){
+  var days={},weights={},mrev={},settings=Object.assign({},DEFAULTS);
+  snap.docs.forEach(function(doc){
+    var id=doc.id,data=doc.data();
+    if(!data) return;
+    if(id.indexOf('d_')===0) days[id.slice(2)]=data;
+    else if(id.indexOf('w_')===0) weights[id.slice(2)]=data;
+    else if(id.indexOf('m_')===0) mrev[id.slice(2)]=data;
+    else if(id==='settings') settings=Object.assign({},DEFAULTS,data);
+  });
+  state.days=days;state.weights=weights;state.settings=settings;state.monthReviews=mrev;
+}
+
+/* ---------- automatic estimate of calories and protein ---------- */
+async function estimate(k,meal,id,name){
+  if(!sampleFn||estimating.has(id)) return;
+  estimating.add(id);render();
+  try{
+    var res=await sampleFn.json(
+      'You estimate nutrition for a food diary kept by a user in Israel. Estimate the total calories (kcal) and total protein (grams) for the food entry below. '+
+      'If no quantity is given, assume one typical single serving. If several foods are listed, add them together. '+
+      'Reply with only a JSON object in this form: {"kcal": 250, "protein": 12.5}\n\nMeal: '+meal+'\nFood entry: '+name,
+      {modelTier:'quick'}
+    );
+    var kcal=Math.max(0,Math.round(+res.kcal||0)),protein=Math.max(0,Math.round((+res.protein||0)*10)/10);
+    estimating.delete(id);
+    if(kcal>0||protein>0){
+      mutateDay(k,function(d){
+        var it=(d.meals[meal]||[]).find(function(x){return x.id===id;});
+        if(it){it.kcal=kcal;it.protein=protein;it.est=true;}
+      });
+    }else{
+      render();toast('לא הצלחתי להעריך את הערכים. אפשר להזין אותם ידנית.');
+    }
+  }catch(e){
+    estimating.delete(id);render();
+    if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'||e.code==='not_declared')){
+      sampleFn=null;render();
+      toast('ההערכה האוטומטית לא זמינה. אפשר להזין קלוריות וחלבון ידנית.');
+    }else{
+      toast('לא הצלחתי להעריך את הערכים. אפשר לנסות שוב או להזין ידנית.');
+    }
+  }
+}
+
+function handleSampleError(e,fallback){
+  if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'||e.code==='not_declared'||e.code==='capability_disabled'||e.code==='capability_removed')){
+    sampleFn=null;
+    toast('הכלים האוטומטיים של Claude לא זמינים כרגע. אפשר להזין ערכים ידנית.');
+  }else if(e&&e.code==='rate_limited'){
+    toast('בוצעו הרבה בקשות בזמן קצר. כדאי לנסות שוב בעוד כמה דקות.');
+  }else{
+    toast(fallback);
+  }
+}
+function latestWeight(){
+  var ks=Object.keys(state.weights).sort();
+  return ks.length?+state.weights[ks[ks.length-1]].kg:null;
+}
+async function estimateWorkout(k,id){
+  var d=state.days[k],w=d&&(d.workouts||[]).find(function(x){return x.id===id;});
+  if(!sampleFn||!w||estimating.has(id)) return;
+  estimating.add(id);render();
+  var wkg=latestWeight();
+  try{
+    var res=await sampleFn.json(
+      'You estimate energy expenditure for a fitness diary. Estimate the total calories (kcal) burned during the workout session below. '+
+      'Body weight: '+(wkg?wkg+' kg':'unknown, assume an average adult')+'. Height: '+(state.settings.height||160)+' cm. Age: '+(state.settings.age||56)+', sex: '+(state.settings.sex==='m'?'male':'female')+'. Use these to personalise the estimate. '+
+      'Workout: '+w.type+', '+w.minutes+' minutes, intensity '+(INT_EN[w.intensity]||'moderate')+(w.note?', note: '+w.note:'')+'. '+
+      'Reply with only a JSON object in this form: {"kcal": 300}',
+      {modelTier:'quick'}
+    );
+    var kcal=Math.max(0,Math.round(+res.kcal||0));
+    estimating.delete(id);
+    if(kcal>0){
+      mutateDay(k,function(dd){
+        var it=(dd.workouts||[]).find(function(x){return x.id===id;});
+        if(it){it.burned=kcal;it.burnedEst=true;}
+      });
+    }else{
+      render();toast('לא הצלחתי להעריך את הקלוריות שנשרפו. אפשר להזין ידנית.');
+    }
+  }catch(e){
+    estimating.delete(id);render();
+    handleSampleError(e,'לא הצלחתי להעריך את הקלוריות שנשרפו. אפשר לנסות שוב או להזין ידנית.');
+  }
+}
+function daySig(d){
+  return JSON.stringify([
+    MEALS.map(function(m){return (d.meals&&d.meals[m[0]]||[]).map(function(i){return [i.name,i.kcal,i.protein];});}),
+    (d.workouts||[]).map(function(w){return [w.type,w.minutes,w.intensity,w.burned];})
+  ]);
+}
+async function summarize(k){
+  var d=state.days[k];
+  if(!sampleFn||!d||summarizing.has(k)) return;
+  var t=totals(d);
+  if(!t.items&&!t.sessions) return;
+  var s=state.settings,wk=weekDates(k).dates.filter(function(x){return x<=k;}),ws=rangeStats(wk);
+  var meals=[];
+  MEALS.forEach(function(m){
+    var a=d.meals[m[0]]||[];
+    if(a.length) meals.push(m[0]+': '+a.map(function(i){
+      return i.name+(i.kcal>0?' ('+i.kcal+' kcal'+(i.protein>0?', '+i.protein+' g protein':'')+(i.est?', estimated':'')+')':'');
+    }).join('; '));
+  });
+  var works=(d.workouts||[]).map(function(w){
+    return w.type+', '+w.minutes+' min, intensity '+(INT_EN[w.intensity]||'moderate')+(w.burned>0?', about '+w.burned+' kcal burned'+(w.burnedEst?' (estimated)':''):'')+(w.note?', note: '+w.note:'');
+  });
+  var prompt=
+    'You are a supportive, practical nutrition and fitness coach writing a short end-of-day review, in Hebrew, for a person who tracks their food and exercise. '+
+    'You are not a doctor: give no medical advice, no diagnosis, and never encourage extreme restriction. Use only the data below. '+
+    'Judge the QUALITY of the food, not only the amount: variety, vegetables and fruit, whole versus processed foods, sugar and fried foods, protein distribution across meals, balance between meals. '+
+    'Judge the QUALITY of the workout: type, duration, intensity, variety and consistency against the weekly goal. '+
+    'Items marked estimated may be inaccurate. If there is too little data for a judgment (for example no meals logged), say so briefly instead of guessing. '+
+    'Be specific, warm and concise; mention one thing that went well and one thing to improve when the data supports it. '+
+    'Reply with only a JSON object in this form: {"nutrition": "2-3 sentences in Hebrew", "workout": "1-2 sentences in Hebrew, or an empty string if no workout was logged", "health": "1-2 sentences in Hebrew relating the day to the user\'s blood test results, or an empty string if no results are given", "tip": "one concrete suggestion for tomorrow, one sentence in Hebrew"}\n\n'+
+    'Date: '+k+'\n'+
+    'Daily targets: '+s.kcal+' kcal, '+s.protein+' g protein. Weekly workout goal: '+s.workouts+' sessions, '+s.minutes+' minutes.\n'+
+    'Totals today: '+t.kcal+' kcal eaten, '+t.protein+' g protein, about '+t.burned+' kcal burned in workouts.\n'+
+    'Meals:\n'+(meals.join('\n')||'(none logged)')+'\n'+
+    'Workouts:\n'+(works.join('\n')||'(none logged)')+'\n'+
+    'This week so far: '+ws.sessions+' workouts, '+ws.minutes+' minutes.'+labsPromptBlock();
+  var sig=daySig(d);
+  summarizing.add(k);render();
+  try{
+    var res=await sampleFn.json(prompt);
+    var nutrition=String(res&&res.nutrition||'').trim();
+    if(!nutrition) throw {code:'invalid_json'};
+    var review={nutrition:nutrition,workout:String(res.workout||'').trim(),health:String(res.health||'').trim(),tip:String(res.tip||'').trim(),sig:sig,at:Date.now()};
+    summarizing.delete(k);
+    mutateDay(k,function(dd){dd.review=review;});
+  }catch(e){
+    summarizing.delete(k);render();
+    handleSampleError(e,'לא הצלחתי להכין את הסיכום. אפשר לנסות שוב.');
+  }
+}
+function reviewHtml(k,d){
+  var rv=d.review,busy=summarizing.has(k),t=totals(d),has=t.items||t.sessions;
+  if(!sampleFn&&!rv) return '';
+  var h='<section class="card"><h3 class="fbhead">סיכום איכות היום</h3>';
+  if(rv){
+    var stale=rv.sig!==daySig(d);
+    h+='<div class="review"><div><h4>איכות התזונה</h4><p>'+esc(rv.nutrition)+'</p></div>'+
+      (rv.workout?'<div><h4>איכות האימון</h4><p>'+esc(rv.workout)+'</p></div>':'')+
+      (rv.health?'<div><h4>ביחס לבדיקות הדם שלך</h4><p>'+esc(rv.health)+'</p></div>':'')+
+      (rv.tip?'<div class="tipbox"><h4>הצעה למחר</h4><p>'+esc(rv.tip)+'</p></div>':'')+'</div>'+
+      '<p class="sub">'+(stale?'הנתונים השתנו מאז שהסיכום נכתב, כדאי לעדכן אותו.':'נכתב על ידי Claude לפי מה שהוזן. זו הערכה כללית ולא ייעוץ רפואי.')+'</p>';
+  }else{
+    h+='<p class="empty">'+(has?'סיכום קצר על איכות התזונה והאימון של היום, עם הצעה אחת למחר.':'אחרי שיוזנו ארוחות או אימון אפשר להכין כאן סיכום איכות ליום.')+'</p>';
+  }
+  if(sampleFn&&has){
+    h+='<button class="btn'+(rv?'':' primary')+'" data-act="summarize"'+(busy?' disabled':'')+'>'+(busy?'הסיכום בהכנה…':rv?'עדכון הסיכום':'הכנת סיכום')+'</button>';
+  }
+  return h+'</section>';
+}
+
+/* ---------- estimated daily needs (Mifflin-St Jeor) ---------- */
+function needs(s){
+  var w=latestWeight();
+  if(!w||!(s.age>0)) return null;
+  var bmr=10*w+6.25*(s.height||160)-5*s.age+(s.sex==='m'?5:-161);
+  var f=1.55;
+  ACT.forEach(function(a){if(a[0]===s.activity) f=a[2];});
+  var c=Math.round(bmr*f/10)*10;
+  return {w:w,bmr:Math.round(bmr),kcal:c,lo:Math.round(c*0.92/10)*10,hi:Math.round(c*1.08/10)*10,
+    plo:Math.round(w*0.8),phi:Math.round(w*1.2),protein:Math.round(w*1.05)};
+}
+function needsHtml(s){
+  var n=needs(s);
+  if(!n) return '<div class="sub" style="grid-column:1/-1;margin:0">כדי לקבל הערכת צריכה אישית יש להזין משקל בלשונית "משקל" ולמלא גיל.</div>';
+  return '<div class="sub" style="grid-column:1/-1;margin:0">'+
+    '<b>הערכת צריכה לשמירה על המשקל:</b> כ־'+nf(n.lo)+'–'+nf(n.hi)+' קק״ל ביום (נקודת אמצע '+nf(n.kcal)+'), לפי '+kgf(n.w)+' ק״ג, '+(s.height||160)+' ס״מ וגיל '+s.age+'. '+
+    'חלבון: כ־'+n.plo+'–'+n.phi+' גרם ביום. זו הערכה כללית, ואינה תחליף להמלצה של דיאטנית או רופא. ההצעה מתעדכנת אחרי שמירת הנתונים האישיים. '+
+    '<button type="button" class="btn link" data-act="apply-needs" data-kcal="'+n.kcal+'" data-protein="'+n.protein+'">החלת ההצעה בשדות</button></div>';
+}
+
+/* ---------- blood test results ---------- */
+var LABS=[
+  {k:'hba1c',name:'HbA1c',en:'HbA1c',unit:'%',cls:function(v){return v<5.7?['ok','תקין','normal']:v<6.5?['warn','מעל הטווח התקין (טווח טרום־סוכרת)','above normal range, prediabetes range']:['alert','בטווח הסוכרת','in the diabetes range'];}},
+  {k:'glucose',name:'גלוקוז בצום',en:'fasting glucose',unit:'mg/dL',cls:function(v){return v<100?['ok','תקין','normal']:v<126?['warn','מעט גבוה','mildly elevated']:['alert','גבוה','high'];}},
+  {k:'tg',name:'טריגליצרידים',en:'triglycerides',unit:'mg/dL',cls:function(v){return v<150?['ok','תקין','normal']:v<200?['warn','גבולי־גבוה','borderline high']:['alert','גבוה','high'];}},
+  {k:'ldl',name:'LDL',en:'LDL cholesterol',unit:'mg/dL',cls:function(v){return v<130?['ok',v<100?'מיטבי':'קרוב למיטבי','near optimal or optimal']:v<160?['warn','גבולי־גבוה','borderline high']:['alert','גבוה','high'];}},
+  {k:'chol',name:'כולסטרול כללי',en:'total cholesterol',unit:'mg/dL',cls:function(v){return v<200?['ok','רצוי','desirable']:v<240?['warn','גבולי־גבוה','borderline high']:['alert','גבוה','high'];}}
+];
+function labList(){
+  var L=state.settings.labs||{},out=[];
+  LABS.forEach(function(def){
+    var v=+L[def.k];
+    if(!(v>0)) return;
+    var c=def.cls(v);
+    out.push({name:def.name,enName:def.en,value:v,unit:def.unit,tone:c[0],he:c[1],en:c[2]});
+  });
+  return out;
+}
+function labFocus(){
+  var L=state.settings.labs||{};
+  var sugar=(+L.hba1c>=5.7)||(+L.glucose>=100);
+  var fat=(+L.ldl>=130)||(+L.chol>=200)||(+L.tg>=150);
+  return {sugar:sugar,fat:fat,any:sugar||fat};
+}
+function labsPromptBlock(){
+  var l=labList();
+  if(!l.length) return '';
+  var f=labFocus(),L=state.settings.labs||{};
+  return '\n\nThe user\'s blood test results ('+(L.date||'date unknown')+'): '+
+    l.map(function(x){return x.enName+' '+x.value+' '+x.unit+' ('+x.en+')';}).join('; ')+'.\n'+
+    (f.any
+      ?'Because of these results, comment on food quality with extra attention to: '+
+        (f.sugar?'added sugar, sweet drinks and refined carbohydrates, fibre, and pairing carbohydrates with protein; ':'')+
+        (f.fat?'saturated fat (processed or fatty meat, fried food, full-fat dairy, pastries) and heart-friendly choices such as oats, legumes, vegetables, nuts, olive oil and fish; ':'')
+      :'The results are mostly within normal ranges; mention briefly whether the data supports keeping them that way. ')+
+    '\nFill the "health" field with 1-2 Hebrew sentences connecting the logged data to these results. Do not diagnose, do not suggest changing medication or supplements, and do not be alarmist; where relevant, suggest discussing the results with the doctor or a registered dietitian.';
+}
+function labsFormHtml(){
+  var L=state.settings.labs||{};
+  function fld(id,name,label,step,val){
+    return '<label for="'+id+'">'+label+'<input id="'+id+'" name="'+name+'" type="number" step="'+step+'" min="0" inputmode="decimal" value="'+(val>0?val:'')+'" data-keep></label>';
+  }
+  return '<form class="card" data-form="labs"><h3 class="fbhead">בדיקות דם</h3><p class="sub" style="margin-top:0">הערכים נשמרים רק אצלך ומשמשים את המשוב היומי והחודשי. כל שדה הוא לא חובה.</p><div class="goals">'+
+    fld('l-hba1c','hba1c','HbA1c (%)','0.1',L.hba1c)+
+    fld('l-glucose','glucose','גלוקוז בצום (mg/dL)','1',L.glucose)+
+    fld('l-tg','tg','טריגליצרידים (mg/dL)','1',L.tg)+
+    fld('l-ldl','ldl','LDL (mg/dL)','0.1',L.ldl)+
+    fld('l-chol','chol','כולסטרול כללי (mg/dL)','1',L.chol)+
+    '<label for="l-date">חודש הבדיקה<input id="l-date" name="date" type="month" value="'+esc(L.date||'')+'" max="'+monthOf(todayISO())+'" data-keep></label>'+
+    '<div class="act"><button class="btn primary" type="submit">שמירה</button><button class="btn" type="button" data-act="labs">סגירה</button></div></div></form>';
+}
+function labsCardHtml(){
+  var l=labList(),L=state.settings.labs||{};
+  if(!l.length){
+    return '<section class="card"><h3 class="fbhead">בדיקות דם</h3><p class="empty">עוד לא הוזנו בדיקות דם. אחרי ההזנה המשוב היומי והחודשי יתייחס אליהן.</p><button class="btn" data-act="labs">הזנת בדיקות דם</button></section>';
+  }
+  var sym={ok:'✓',warn:'!',alert:'!'};
+  return '<section class="card"><h3 class="fbhead">בדיקות הדם שלך'+(L.date?' ('+fMonth.format(parse(L.date+'-01'))+')':'')+'</h3><div class="scroll"><table><thead><tr><th>מדד</th><th>ערך</th><th>הערכה</th></tr></thead><tbody>'+
+    l.map(function(x){return '<tr><td>'+x.name+'</td><td>'+kgf(x.value)+' '+x.unit+'</td><td class="st '+x.tone+'"><span aria-hidden="true">'+sym[x.tone]+'</span> '+x.he+'</td></tr>';}).join('')+
+    '</tbody></table></div><p class="sub" style="margin-bottom:8px">ההערכה כללית, לפי טווחי ייחוס נפוצים לבוגרים, ואינה תחליף לפרשנות של רופא.</p><button class="btn" data-act="labs">עדכון הבדיקות</button></section>';
+}
+
+/* ---------- monthly quality review ---------- */
+function monthDates(mk){
+  var p=mk.split('-').map(Number),dim=new Date(p[0],p[1],0).getDate(),out=[],today=todayISO();
+  for(var i=1;i<=dim;i++){var k=mk+'-'+pad(i);if(k<=today) out.push(k);}
+  return out;
+}
+function monthSig(mk){
+  return JSON.stringify([monthDates(mk).map(function(k){var t=totals(state.days[k]);return [t.kcal,t.protein,t.sessions,t.minutes,t.burned];}),(state.weights[mk]||{}).kg||0]);
+}
+async function summarizeMonth(mk){
+  var key='m:'+mk;
+  if(!sampleFn||summarizing.has(key)) return;
+  var all=monthDates(mk),logged=all.filter(function(k){var t=totals(state.days[k]);return t.items||t.sessions;});
+  if(!logged.length) return;
+  var st=rangeStats(all),s=state.settings;
+  var lines=logged.map(function(k){
+    var d=state.days[k],t=totals(d),foods=[];
+    MEALS.forEach(function(m){(d.meals[m[0]]||[]).forEach(function(i){foods.push(i.name);});});
+    var ws=(d.workouts||[]).map(function(w){return w.type+' '+w.minutes+' min';});
+    return k+': '+t.kcal+' kcal, '+t.protein+' g protein; foods: '+foods.join(', ').slice(0,260)+(ws.length?'; workouts: '+ws.join(', '):'');
+  });
+  var before=weightKeys().filter(function(x){return x<mk;}),pk=before.length?before[before.length-1]:null;
+  var wtxt=state.weights[mk]
+    ?'Weight this month: '+state.weights[mk].kg+' kg'+(pk?' (previous recorded: '+state.weights[pk].kg+' kg in '+pk+')':'')+'.'
+    :'No weight recorded this month.';
+  var prompt=
+    'You are a supportive, practical nutrition and fitness coach writing a monthly review, in Hebrew, for a person who tracks their food and exercise. '+
+    'You are not a doctor: give no medical advice, no diagnosis, and never encourage extreme restriction. Use only the data below. '+
+    'Look at patterns across the whole month rather than single days: consistency of logging, food variety and quality (vegetables and fruit, whole versus processed foods, sugar, fried foods, protein), workout regularity, variety and intensity, and trends. '+
+    'Items may include estimated values. If few days were logged, say that the picture is partial. Be specific, warm and concise. '+
+    'Reply with only a JSON object in this form: {"nutrition": "3-4 sentences in Hebrew about food quality and patterns", "workout": "2-3 sentences in Hebrew about exercise consistency and quality, or an empty string if there were no workouts", "health": "1-2 sentences in Hebrew relating the month to the user\'s blood test results, or an empty string if no results are given", "tip": "one concrete focus for next month, one sentence in Hebrew"}\n\n'+
+    'Month: '+mk+'. Days with data: '+logged.length+' of '+all.length+' elapsed days.\n'+
+    'Targets: '+s.kcal+' kcal and '+s.protein+' g protein per day; '+s.workouts+' workouts and '+s.minutes+' minutes per week.\n'+
+    'Averages on logged days: '+st.avgKcal+' kcal, '+st.avgProtein+' g protein. Workouts: '+st.sessions+' sessions, '+st.minutes+' minutes, about '+st.burned+' kcal burned.\n'+
+    wtxt+'\nDaily log:\n'+lines.join('\n')+labsPromptBlock();
+  var sig=monthSig(mk);
+  summarizing.add(key);render();
+  try{
+    var res=await sampleFn.json(prompt);
+    var nutrition=String(res&&res.nutrition||'').trim();
+    if(!nutrition) throw {code:'invalid_json'};
+    var rec={month:mk,nutrition:nutrition,workout:String(res.workout||'').trim(),health:String(res.health||'').trim(),tip:String(res.tip||'').trim(),sig:sig,at:Date.now()};
+    summarizing.delete(key);
+    state.monthReviews[mk]=rec;
+    persist('m_'+mk,rec);
+    render();
+  }catch(e){
+    summarizing.delete(key);render();
+    handleSampleError(e,'לא הצלחתי להכין את הסיכום החודשי. אפשר לנסות שוב.');
+  }
+}
+function monthReviewHtml(mk){
+  var mr=state.monthReviews[mk],busy=summarizing.has('m:'+mk);
+  var has=monthDates(mk).some(function(k){var t=totals(state.days[k]);return t.items||t.sessions;});
+  if(!sampleFn&&!mr) return '';
+  var h='<section class="card"><h3 class="fbhead">סיכום איכות החודש</h3>';
+  if(mr){
+    var stale=mr.sig!==monthSig(mk);
+    h+='<div class="review"><div><h4>איכות התזונה</h4><p>'+esc(mr.nutrition)+'</p></div>'+
+      (mr.workout?'<div><h4>איכות האימון</h4><p>'+esc(mr.workout)+'</p></div>':'')+
+      (mr.health?'<div><h4>ביחס לבדיקות הדם שלך</h4><p>'+esc(mr.health)+'</p></div>':'')+
+      (mr.tip?'<div class="tipbox"><h4>מוקד לחודש הבא</h4><p>'+esc(mr.tip)+'</p></div>':'')+'</div>'+
+      '<p class="sub">'+(stale?'הנתונים השתנו מאז שהסיכום נכתב, כדאי לעדכן אותו.':'נכתב על ידי Claude לפי מה שהוזן. זו הערכה כללית ולא ייעוץ רפואי.')+'</p>';
+  }else{
+    h+='<p class="empty">'+(has?'סיכום על איכות התזונה והאימון לאורך החודש, כולל התייחסות לבדיקות הדם ומוקד לחודש הבא.':'אחרי שיוזנו נתונים בחודש הזה אפשר להכין כאן סיכום איכות.')+'</p>';
+  }
+  if(sampleFn&&has){
+    h+='<button class="btn'+(mr?'':' primary')+'" data-act="summarize-month" data-month="'+mk+'"'+(busy?' disabled':'')+'>'+(busy?'הסיכום בהכנה…':mr?'עדכון הסיכום':'הכנת סיכום')+'</button>';
+  }
+  return h+'</section>';
+}
+
+/* ---------- calculations ---------- */
+function totals(d){
+  var kcal=0,protein=0,items=0,filled=0;
+  if(d&&d.meals){
+    MEALS.forEach(function(m){
+      var a=d.meals[m[0]]||[];
+      if(a.length) filled++;
+      a.forEach(function(it){items++;kcal+=+it.kcal||0;protein+=+it.protein||0;});
+    });
+  }
+  var w=(d&&d.workouts)||[];
+  var minutes=w.reduce(function(s,x){return s+(+x.minutes||0);},0);
+  var burned=w.reduce(function(s,x){return s+(+x.burned||0);},0);
+  return {kcal:Math.round(kcal),protein:Math.round(protein),items:items,filled:filled,sessions:w.length,minutes:minutes,burned:Math.round(burned)};
+}
+function rangeStats(dates){
+  var s=state.settings,today=todayISO();
+  var st={n:dates.length,logged:0,kcalDays:0,kcalSum:0,protDays:0,protSum:0,inRange:0,over:0,under:0,sessions:0,minutes:0,burned:0};
+  dates.forEach(function(k){
+    var t=totals(state.days[k]);
+    if(t.items) st.logged++;
+    if(t.kcal>0){
+      var r=t.kcal/s.kcal;
+      // today is still in progress: skip it when it is clearly below target
+      if(!(k===today&&r<0.9)){
+        st.kcalDays++;st.kcalSum+=t.kcal;
+        if(r<0.9) st.under++; else if(r>1.1) st.over++; else st.inRange++;
+      }
+    }
+    if(t.protein>0&&!(k===today&&t.protein<s.protein*0.8)){st.protDays++;st.protSum+=t.protein;}
+    st.sessions+=t.sessions;st.minutes+=t.minutes;st.burned+=t.burned;
+  });
+  st.avgKcal=st.kcalDays?Math.round(st.kcalSum/st.kcalDays):0;
+  st.avgProtein=st.protDays?Math.round(st.protSum/st.protDays):0;
+  return st;
+}
+function dayFeedback(k){
+  var d=state.days[k],t=totals(d),s=state.settings,out=[],isToday=k===todayISO();
+  if(!t.items&&!t.sessions) return [{tone:'info',text:'עוד לא הוזן דבר ליום הזה.'}];
+  if(!t.items){
+    out.push({tone:'info',text:'לא הוזנו ארוחות ביום הזה.'});
+  }else if(t.kcal>0){
+    var r=t.kcal/s.kcal,diff=Math.abs(t.kcal-s.kcal),pct=Math.round(Math.abs(r-1)*100);
+    if(r<0.9){
+      out.push(isToday
+        ?{tone:'info',text:'עד עכשיו '+nf(t.kcal)+' קק״ל. נשארו '+nf(diff)+' קק״ל עד היעד ('+nf(s.kcal)+').'}
+        :{tone:pct>25?'alert':'warn',text:'אכלת '+nf(t.kcal)+' קק״ל, '+pct+'% מתחת ליעד ('+nf(s.kcal)+').'});
+    }else if(r<=1.1){
+      out.push({tone:'good',text:'אכלת '+nf(t.kcal)+' קק״ל, בטווח היעד ('+nf(s.kcal)+').'});
+    }else{
+      out.push({tone:pct>25?'alert':'warn',text:'אכלת '+nf(t.kcal)+' קק״ל, '+pct+'% מעל היעד ('+nf(s.kcal)+').'});
+    }
+  }else{
+    out.push({tone:'info',text:'הוזנו ארוחות בלי קלוריות. אפשר להוסיף קק״ל לכל פריט כדי לקבל משוב על הכמות.'});
+  }
+  if(t.items&&t.protein>0&&s.protein){
+    var pr=t.protein/s.protein;
+    if(pr>=1) out.push({tone:'good',text:'חלבון: '+nf(t.protein)+' גרם, עמדת ביעד ('+nf(s.protein)+').'});
+    else if(isToday) out.push({tone:'info',text:'חלבון עד עכשיו: '+nf(t.protein)+' גרם מתוך '+nf(s.protein)+'.'});
+    else out.push({tone:pr<0.7?'warn':'info',text:'חלבון: '+nf(t.protein)+' גרם, מתחת ליעד ('+nf(s.protein)+').'});
+  }
+  var lf=labFocus();
+  if(lf.any&&t.items){
+    var focus=[];
+    if(lf.sugar) focus.push('סוכרים פשוטים ופחמימות מזוקקות');
+    if(lf.fat) focus.push('שומן רווי ומזון מטוגן או מעובד');
+    out.push({tone:'info',text:'לפי בדיקות הדם שלך כדאי לשים לב במיוחד ל'+focus.join(' ול')+'. פירוט נוסף בסיכום האיכות.'});
+  }
+  var hasEst=d&&(MEALS.some(function(m){return (d.meals[m[0]]||[]).some(function(it){return it.est;});})||(d.workouts||[]).some(function(w){return w.burnedEst;}));
+  if(hasEst) out.push({tone:'info',text:'חלק מהערכים (מסומנים ב־≈) הם הערכה של Claude לפי מה שתיארת, ולכן ייתכן שהם לא מדויקים.'});
+  if(t.sessions) out.push({tone:'good',text:'אימון: '+t.sessions+(t.sessions>1?' אימונים':' אימון')+', '+nf(t.minutes)+' דקות'+(t.burned>0?', כ־'+nf(t.burned)+' קק״ל נשרפו':'')+'.'});
+  else out.push({tone:'info',text:'לא הוזן אימון ליום הזה.'});
+  return out;
+}
+function rangeFeedback(o){
+  var st=o.st,prev=o.prev,s=state.settings,out=[];
+  if(!st.logged&&!st.sessions) return [{tone:'info',text:'עוד לא הוזנו נתונים '+o.forText+'.'}];
+  var ratio=st.n?st.logged/st.n:0;
+  out.push({tone:ratio>=0.85?'good':ratio>=0.5?'info':'warn',text:'הוזנה תזונה ב־'+st.logged+' מתוך '+st.n+' ימים'+(ratio<0.5?'. ככל שתזין יותר ימים, המשוב יהיה מדויק יותר.':'.')});
+  if(st.kcalDays){
+    var r=st.avgKcal/s.kcal,dev=Math.abs(r-1),pct=Math.round(dev*100);
+    out.push({tone:dev<=0.1?'good':dev<=0.25?'warn':'alert',text:'ממוצע יומי: '+nf(st.avgKcal)+' קק״ל (יעד '+nf(s.kcal)+'). '+(dev<=0.1?'בטווח היעד.':r>1?'גבוה ב־'+pct+'% מהיעד.':'נמוך ב־'+pct+'% מהיעד.')});
+    out.push({tone:'info',text:st.inRange+' ימים בטווח היעד, '+st.over+' מעליו, '+st.under+' מתחתיו.'});
+  }else if(st.logged){
+    out.push({tone:'info',text:'ארוחות הוזנו בלי קלוריות, ולכן אין משוב על הכמות. אפשר להוסיף קק״ל לכל פריט.'});
+  }
+  if(st.avgProtein&&s.protein){
+    var pr=st.avgProtein/s.protein;
+    out.push({tone:pr>=1?'good':pr>=0.8?'info':'warn',text:'ממוצע חלבון: '+nf(st.avgProtein)+' גרם ביום (יעד '+nf(s.protein)+').'});
+  }
+  if(s.workouts>0){
+    var gS=Math.max(1,Math.round(s.workouts*o.total/7)),gM=Math.round(s.minutes*o.total/7);
+    if(o.complete){
+      var tone=st.sessions>=gS?'good':st.sessions===0?'alert':'warn';
+      out.push({tone:tone,text:st.sessions+' אימונים (יעד '+gS+') ו־'+nf(st.minutes)+' דקות (יעד '+nf(gM)+').'});
+    }else{
+      out.push({tone:st.sessions>=gS?'good':'info',text:'עד כה '+st.sessions+' אימונים מתוך '+gS+', ו־'+nf(st.minutes)+' דקות מתוך '+nf(gM)+(st.sessions<gS?'. נשארו '+(gS-st.sessions)+' אימונים ליעד.':'.')});
+    }
+  }
+  if(prev&&(prev.logged||prev.sessions)){
+    var bits=[];
+    if(st.kcalDays&&prev.kcalDays){
+      var dk=st.avgKcal-prev.avgKcal;
+      bits.push('ממוצע הקלוריות '+(dk===0?'לא השתנה':(dk>0?'עלה':'ירד')+' ב־'+nf(Math.abs(dk))));
+    }
+    bits.push('אימונים: '+st.sessions+' לעומת '+prev.sessions);
+    out.push({tone:'info',text:'בהשוואה ל'+o.prevText+': '+bits.join(', ')+'.'});
+  }
+  return out;
+}
+function weightKeys(){return Object.keys(state.weights).sort();}
+function monthWeightFeedback(mk){
+  var w=state.weights[mk];
+  var before=weightKeys().filter(function(k){return k<mk;});
+  var prevKey=before.length?before[before.length-1]:null;
+  if(!w) return {tone:'info',text:'עדיין לא הוזן משקל לחודש הזה.',missing:true};
+  if(!prevKey) return {tone:'info',text:'משקל: '+kgf(w.kg)+' ק״ג (המדידה הראשונה).'};
+  var diff=Math.round((w.kg-state.weights[prevKey].kg)*10)/10;
+  var txt='משקל: '+kgf(w.kg)+' ק״ג, '+(diff===0?'ללא שינוי':(diff<0?'ירידה':'עלייה')+' של '+kgf(Math.abs(diff))+' ק״ג')+' לעומת '+fMonth.format(parse(prevKey+'-01'))+'.';
+  return {tone:'info',text:txt};
+}
+
+/* ---------- view helpers ---------- */
+function fbHtml(list,title){
+  var sym={good:'✓',warn:'!',alert:'!',info:'•'};
+  return '<section class="card"><h3 class="fbhead">'+title+'</h3><ul class="fb">'+list.map(function(f){
+    return '<li class="'+f.tone+'"><i aria-hidden="true">'+sym[f.tone]+'</i><span>'+esc(f.text)+'</span></li>';
+  }).join('')+'</ul></section>';
+}
+function meter(label,val,target,unit,cls){
+  var ratio=target?val/target:0;
+  var fcls=cls||'';
+  if(!cls&&ratio>1.1) fcls='over';
+  return '<div class="meter"><div class="l">'+label+'</div><div class="v">'+nf(val)+' <small>/ '+nf(target)+' '+unit+'</small></div><div class="track"><div class="fill '+fcls+'" style="width:'+Math.min(100,Math.round(ratio*100))+'%"></div></div></div>';
+}
+function tile(l,v,s){return '<div class="tile"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+(s||'&nbsp;')+'</div></div>';}
+function foodClass(k){
+  var t=totals(state.days[k]),s=state.settings;
+  if(!t.items) return '';
+  if(!t.kcal) return 'log';
+  var r=t.kcal/s.kcal;
+  if(k===todayISO()&&r<0.9) return 'log';
+  return (r>=0.9&&r<=1.1)?'ok':'off';
+}
+function foodIndex(){
+  var idx={};
+  Object.keys(state.days).forEach(function(k){
+    var d=state.days[k];
+    MEALS.forEach(function(m){((d.meals&&d.meals[m[0]])||[]).forEach(function(it){
+      var key=String(it.name||'').trim();
+      if(!key) return;
+      var e=idx[key]||(idx[key]={name:key,count:0,kcal:0,protein:0});
+      e.count++;e.kcal=it.kcal||0;e.protein=it.protein||0;
+    });});
+  });
+  return idx;
+}
+
+/* ---------- views ---------- */
+function viewDay(){
+  var k=state.date,d=state.days[k]||blankDay(k),t=totals(d),s=state.settings,today=todayISO(),isToday=k===today;
+  var h='<div class="nav"><button class="btn" data-act="shift" data-n="-1">יום קודם</button>'+
+    '<div class="navtitle"><h2>'+fDay.format(parse(k))+'</h2>'+(isToday?'<span class="tag">היום</span>':'')+'</div>'+
+    '<button class="btn" data-act="shift" data-n="1"'+(isToday?' disabled':'')+'>יום הבא</button></div>'+
+    '<div class="jump"><label for="jump">מעבר לתאריך</label><input type="date" id="jump" value="'+k+'" max="'+today+'">'+
+    (isToday?'':'<button class="btn link" data-act="today">חזרה להיום</button>')+'</div>';
+  if(!state.weights[monthOf(today)]){
+    h+='<div class="nudge"><span>עדיין לא הוזן משקל לחודש הזה.</span><button class="btn" data-act="tab" data-view="weight" data-wm="'+monthOf(today)+'">הזנת משקל</button></div>';
+  }
+  h+='<div class="meters">'+meter('קלוריות',t.kcal,s.kcal,'קק״ל')+meter('חלבון',t.protein,s.protein,'ג׳')+meter('אימון',t.minutes,Math.max(1,Math.round(s.minutes/Math.max(1,s.workouts))),'דק׳','move')+'</div>';
+  MEALS.forEach(function(m){
+    var key=m[0],items=d.meals[key]||[],sum=items.reduce(function(a,it){return a+(+it.kcal||0);},0);
+    h+='<section class="card"><div class="mealhead"><h3>'+m[1]+'</h3><span class="mealsum">'+(sum?nf(sum)+' קק״ל':'')+'</span></div>';
+    if(items.length){
+      h+='<ul class="items">'+items.map(function(it){
+        var num=[],pre=it.est?'≈ ':'';
+        if(it.kcal>0) num.push(pre+nf(it.kcal)+' קק״ל');
+        if(it.protein>0) num.push(pre+kgf(it.protein)+' ג׳ חלבון');
+        var numHtml=num.join(' · ');
+        if(estimating.has(it.id)) numHtml='מחשבת ערכים…';
+        else if(sampleFn&&!(it.kcal>0)&&!(it.protein>0)) numHtml='<button class="btn link" data-act="estimate" data-meal="'+key+'" data-id="'+it.id+'">חישוב אוטומטי</button>';
+        return '<li class="item"><span class="in">'+esc(it.name)+'</span><span class="num"'+(it.est?' title="הערכה של Claude"':'')+'>'+numHtml+'</span><button class="x" data-act="del-food" data-meal="'+key+'" data-id="'+it.id+'" aria-label="מחיקת '+esc(it.name)+'">×</button></li>';
+      }).join('')+'</ul>';
+    }else{
+      h+='<p class="empty">עוד לא הוזן דבר ב'+m[1]+'.</p>';
+    }
+    h+='<form class="add" data-form="food" data-meal="'+key+'">'+
+      '<input class="nm" id="fn-'+key+'" name="name" list="foods" placeholder="מה אכלת?" aria-label="שם המאכל" autocomplete="off" required data-keep>'+
+      '<input id="fk-'+key+'" name="kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="קק״ל" aria-label="קלוריות" data-keep>'+
+      '<input id="fp-'+key+'" name="protein" type="number" inputmode="decimal" min="0" step="0.1" placeholder="חלבון (ג׳)" aria-label="חלבון בגרם" data-keep>'+
+      '<button class="btn primary" type="submit">הוסף</button></form></section>';
+  });
+  var idx=foodIndex(),names=Object.keys(idx).sort(function(a,b){return idx[b].count-idx[a].count;}).slice(0,60);
+  h+='<datalist id="foods">'+names.map(function(n){return '<option value="'+esc(n)+'"></option>';}).join('')+'</datalist>';
+  h+='<section class="card"><div class="mealhead"><h3>אימון</h3><span class="mealsum">'+(t.minutes?nf(t.minutes)+' דקות'+(t.burned>0?' · '+nf(t.burned)+' קק״ל':''):'')+'</span></div>';
+  if(d.workouts.length){
+    h+='<ul class="items">'+d.workouts.map(function(w){
+      var bt='';
+      if(estimating.has(w.id)) bt=' · מחשב קק״ל…';
+      else if(w.burned>0) bt=' · '+(w.burnedEst?'≈ ':'')+nf(w.burned)+' קק״ל';
+      else if(sampleFn) bt=' · <button class="btn link" data-act="estimate-work" data-id="'+w.id+'">חישוב קק״ל</button>';
+      return '<li class="item"><span class="in">'+esc(w.type)+(w.note?' · '+esc(w.note):'')+'</span><span class="num">'+nf(w.minutes)+' דק׳ · '+(INT[w.intensity]||'')+bt+'</span><button class="x" data-act="del-work" data-id="'+w.id+'" aria-label="מחיקת אימון">×</button></li>';
+    }).join('')+'</ul>';
+  }else{
+    h+='<p class="empty">עוד לא הוזן אימון ליום הזה.</p>';
+  }
+  h+='<form class="add wk" data-form="work">'+
+    '<select class="tp" id="wt" name="type" aria-label="סוג אימון" data-keep>'+TYPES.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>'+
+    '<input id="wm" name="minutes" type="number" inputmode="numeric" min="1" max="600" placeholder="דקות" aria-label="משך באימון בדקות" required data-keep>'+
+    '<select id="wi" name="intensity" aria-label="עצימות" data-keep><option value="low">עצימות קלה</option><option value="mid" selected>עצימות בינונית</option><option value="high">עצימות גבוהה</option></select>'+
+    '<button class="btn primary" type="submit">הוסף</button>'+
+    '<input class="wnote" id="wn" name="note" placeholder="הערה (לא חובה)" aria-label="הערה לאימון" autocomplete="off" data-keep>'+
+    '<input class="wburn" id="wb" name="burned" type="number" inputmode="numeric" min="0" max="5000" placeholder="קק״ל שנשרפו (לא חובה)" aria-label="קלוריות שנשרפו באימון" data-keep></form>'+
+    (sampleFn?'<p class="sub" style="margin:8px 0 0">אם לא מזינים קלוריות שנשרפו, הן יחושבו אוטומטית לפי סוג האימון, משכו והעצימות, ועל בסיס המשקל והגובה שלך'+(latestWeight()?'.':'. עוד לא הוזן משקל, ולכן החישוב מניח אדם בוגר ממוצע. אפשר להזין משקל בלשונית "משקל".')+'</p>':'')+'</section>';
+  h+=fbHtml(dayFeedback(k),'המשוב להיום');
+  h+=reviewHtml(k,d);
+  return h;
+}
+function weekDates(anchor){
+  var a=parse(anchor),ws=addDays(a,-a.getDay());
+  return {ws:ws,dates:[0,1,2,3,4,5,6].map(function(i){return iso(addDays(ws,i));})};
+}
+function viewWeek(){
+  var today=todayISO(),s=state.settings,w=weekDates(state.date),dates=w.dates;
+  var elapsed=dates.filter(function(k){return k<=today;}),st=rangeStats(elapsed);
+  var pd=weekDates(iso(addDays(w.ws,-7))).dates,prev=rangeStats(pd);
+  var complete=dates[6]<today,nextOff=iso(addDays(w.ws,7))>today;
+  var label=fRange.format(w.ws)+' – '+fRange.format(addDays(w.ws,6));
+  var kc=dates.map(function(k){return totals(state.days[k]);});
+  var max=Math.max.apply(null,[s.kcal*1.3].concat(kc.map(function(t){return t.kcal;})));
+  var h='<div class="nav"><button class="btn" data-act="shift-week" data-n="-1">שבוע קודם</button><div class="navtitle"><h2>'+label+'</h2>'+
+    (dates.indexOf(today)>=0?'<span class="tag">השבוע הנוכחי</span>':'')+'</div><button class="btn" data-act="shift-week" data-n="1"'+(nextOff?' disabled':'')+'>שבוע הבא</button></div>';
+  h+='<div class="tiles" style="margin-top:12px">'+
+    tile('ימים עם תזונה',st.logged+'/'+st.n,'')+
+    tile('ממוצע יומי',st.avgKcal?nf(st.avgKcal):'–','קק״ל, יעד '+nf(s.kcal))+
+    tile('אימונים',String(st.sessions),'יעד '+s.workouts+' בשבוע')+
+    tile('דקות אימון',nf(st.minutes),st.burned>0?'נשרפו כ־'+nf(st.burned)+' קק״ל':'יעד '+nf(s.minutes))+'</div>';
+  h+='<section class="card"><h3 class="fbhead">קלוריות ליום</h3><div class="plot" style="--t:'+(s.kcal/max*100)+'%"><div class="tline"><span>יעד '+nf(s.kcal)+'</span></div>'+
+    dates.map(function(k,i){
+      var t=kc[i],cls=!t.kcal?'none':foodClass(k)==='ok'?'ok':foodClass(k)==='off'?'off':'';
+      return '<button class="col" data-act="open" data-date="'+k+'"'+(k>today?' disabled':'')+' aria-label="'+fDay.format(parse(k))+': '+nf(t.kcal)+' קק״ל, '+t.minutes+' דקות אימון"><span class="bar '+cls+'" style="height:'+(t.kcal/max*100)+'%"></span></button>';
+    }).join('')+'</div><div class="cols">'+
+    dates.map(function(k,i){var t=kc[i];return '<div><b>'+(t.kcal?nf(t.kcal):'–')+'</b><span>'+WD[i]+'</span><em>'+(t.minutes?t.minutes+' דק׳':'–')+'</em></div>';}).join('')+'</div>'+
+    '<div class="legend"><span><i class="dot ok"></i>בטווח היעד (±10%)</span><span><i class="dot off"></i>מחוץ לטווח</span><span>שורה תחתונה: דקות אימון</span></div></section>';
+  h+=fbHtml(rangeFeedback({st:st,prev:prev,total:7,complete:complete,forText:'לשבוע הזה',prevText:'שבוע שעבר'}),'המשוב השבועי');
+  return h;
+}
+function viewMonth(){
+  var today=todayISO(),s=state.settings,a=parse(state.date),first=new Date(a.getFullYear(),a.getMonth(),1),mk=monthOf(iso(first));
+  var dim=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();
+  var all=[];for(var i=1;i<=dim;i++) all.push(mk+'-'+pad(i));
+  var elapsed=all.filter(function(k){return k<=today;}),st=rangeStats(elapsed);
+  var pf=new Date(a.getFullYear(),a.getMonth()-1,1),pdim=new Date(a.getFullYear(),a.getMonth(),0).getDate(),pm=monthOf(iso(pf)),pall=[];
+  for(var j=1;j<=pdim;j++) pall.push(pm+'-'+pad(j));
+  var prev=rangeStats(pall);
+  var complete=all[all.length-1]<today;
+  var nextOff=iso(new Date(a.getFullYear(),a.getMonth()+1,1))>today;
+  var h='<div class="nav"><button class="btn" data-act="shift-month" data-n="-1">חודש קודם</button><div class="navtitle"><h2>'+fMonth.format(first)+'</h2>'+
+    (mk===monthOf(today)?'<span class="tag">החודש הנוכחי</span>':'')+'</div><button class="btn" data-act="shift-month" data-n="1"'+(nextOff?' disabled':'')+'>חודש הבא</button></div>';
+  var weeks=Math.max(1,st.n/7);
+  h+='<div class="tiles" style="margin-top:12px">'+
+    tile('ימים עם תזונה',st.logged+'/'+st.n,'')+
+    tile('ממוצע יומי',st.avgKcal?nf(st.avgKcal):'–','קק״ל, יעד '+nf(s.kcal))+
+    tile('אימונים',String(st.sessions),'כ־'+(Math.round(st.sessions/weeks*10)/10).toLocaleString('he-IL')+' בשבוע')+
+    tile('דקות אימון',nf(st.minutes),st.burned>0?'נשרפו כ־'+nf(st.burned)+' קק״ל':'יעד '+nf(s.minutes)+' בשבוע')+'</div>';
+  var lead=first.getDay();
+  h+='<section class="card"><h3 class="fbhead">לוח החודש</h3><div class="cal">'+WD.map(function(x){return '<div class="wd">'+x+'</div>';}).join('');
+  for(var b=0;b<lead;b++) h+='<div></div>';
+  all.forEach(function(k,i){
+    var t=totals(state.days[k]),fc=foodClass(k);
+    h+='<button class="cell'+(k===today?' today':'')+'" data-act="open" data-date="'+k+'"'+(k>today?' disabled':'')+' aria-label="'+fDay.format(parse(k))+'"><span class="n">'+(i+1)+'</span><span class="mks">'+
+      (fc?'<i class="mk f '+fc+'"></i>':'')+(t.minutes?'<span class="mk m">'+t.minutes+'</span>':'')+'</span></button>';
+  });
+  h+='</div><div class="legend"><span><i class="dot ok"></i>בטווח היעד</span><span><i class="dot off"></i>מחוץ לטווח</span><span><i class="dot log"></i>ארוחות ללא קלוריות</span><span><i class="dot mv"></i>דקות אימון</span></div></section>';
+  var fb=rangeFeedback({st:st,prev:prev,total:dim,complete:complete,forText:'לחודש הזה',prevText:'החודש הקודם'});
+  var wf=monthWeightFeedback(mk);
+  fb.push({tone:wf.tone,text:wf.text});
+  var mlf=labFocus();
+  if(mlf.any){
+    var mfocus=[];
+    if(mlf.sugar) mfocus.push('סוכרים פשוטים ופחמימות מזוקקות');
+    if(mlf.fat) mfocus.push('שומן רווי ומזון מטוגן או מעובד');
+    fb.push({tone:'info',text:'בהתאם לבדיקות הדם שלך, הדגש בחודש הקרוב הוא על '+mfocus.join(' ועל ')+'. פירוט בסיכום האיכות החודשי.'});
+  }
+  h+=fbHtml(fb,'המשוב החודשי');
+  if(wf.missing) h+='<p><button class="btn" data-act="tab" data-view="weight" data-wm="'+mk+'">הזנת משקל ל'+fMonth.format(first)+'</button></p>';
+  h+=monthReviewHtml(mk);
+  h+=labsCardHtml();
+  // weekly breakdown
+  var rows='',ws=addDays(first,-first.getDay());
+  while(iso(ws)<=all[all.length-1]){
+    var wd=weekDates(iso(ws)).dates.filter(function(k){return k.indexOf(mk)===0&&k<=today;});
+    if(wd.length){
+      var r=rangeStats(wd);
+      rows+='<tr><td>'+fShort.format(parse(wd[0]))+' – '+fShort.format(parse(wd[wd.length-1]))+'</td><td>'+r.logged+'/'+r.n+'</td><td>'+(r.avgKcal?nf(r.avgKcal):'–')+'</td><td>'+r.sessions+'</td><td>'+nf(r.minutes)+'</td></tr>';
+    }
+    ws=addDays(ws,7);
+  }
+  if(rows) h+='<section class="card"><h3 class="fbhead">פירוט לפי שבועות</h3><div class="scroll"><table><thead><tr><th>שבוע</th><th>ימי תזונה</th><th>ממוצע קק״ל</th><th>אימונים</th><th>דקות</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+  return h;
+}
+function weightChart(es){
+  var W=640,H=250,L=46,R=18,T=22,B=34;
+  function idx(m){var p=m.split('-').map(Number);return p[0]*12+p[1]-1;}
+  var xs=es.map(function(e){return idx(e.month);}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs);
+  var kg=es.map(function(e){return e.kg;});
+  var lo=Math.floor(Math.min.apply(null,kg)-1),hi=Math.ceil(Math.max.apply(null,kg)+1);
+  if(hi-lo<4) hi=lo+4;
+  function X(i){return x1===x0?L+(W-L-R)/2:L+(xs[i]-x0)/(x1-x0)*(W-L-R);}
+  function Y(v){return T+(1-(v-lo)/(hi-lo))*(H-T-B);}
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="גרף משקל לפי חודש" direction="ltr" style="direction:ltr;display:block">';
+  for(var i=0;i<=4;i++){
+    var v=lo+(hi-lo)*i/4,y=Y(v);
+    svg+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text class="tx" x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end">'+kgf(v)+'</text>';
+  }
+  var step=Math.ceil(es.length/7);
+  if(es.length>1) svg+='<path class="ln" d="'+es.map(function(e,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(e.kg).toFixed(1);}).join(' ')+'"/>';
+  es.forEach(function(e,i){
+    svg+='<circle class="pt" cx="'+X(i).toFixed(1)+'" cy="'+Y(e.kg).toFixed(1)+'" r="4.5"/>';
+    if(i%step===0||i===es.length-1) svg+='<text class="tx" x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+fMonthShort.format(parse(e.month+'-01'))+'</text>';
+  });
+  var last=es[es.length-1],li=es.length-1;
+  svg+='<text class="pv" x="'+X(li).toFixed(1)+'" y="'+(Y(last.kg)-10).toFixed(1)+'" text-anchor="middle">'+kgf(last.kg)+'</text></svg>';
+  return svg;
+}
+function viewWeight(){
+  var wm=state.wMonth,cur=state.weights[wm],today=todayISO();
+  var h='<section class="card"><h3 class="fbhead">שקילה חודשית</h3><p class="sub" style="margin-top:0">מזינים משקל פעם בחודש. בחירת חודש שכבר הוזן מעדכנת את המדידה שלו.</p>'+
+    '<form class="wform" data-form="weight"><label for="wmonth">חודש<input type="month" id="wmonth" name="month" value="'+wm+'" max="'+monthOf(today)+'" required></label>'+
+    '<label for="wkg">משקל (ק״ג)<input type="number" id="wkg" name="kg" step="0.1" min="20" max="400" inputmode="decimal" value="'+(cur?cur.kg:'')+'" required></label>'+
+    '<button class="btn primary" type="submit">שמירה</button></form></section>';
+  var es=weightKeys().map(function(k){return {month:k,kg:+state.weights[k].kg};});
+  if(!es.length){
+    h+='<section class="card"><h3 class="fbhead">מגמת המשקל</h3><p class="empty">הגרף יופיע אחרי המדידה הראשונה. עם שתי מדידות ומעלה תראה את השינוי לאורך זמן.</p></section>';
+    return h;
+  }
+  h+='<section class="card"><h3 class="fbhead">מגמת המשקל</h3>'+weightChart(es)+'</section>';
+  h+='<section class="card"><h3 class="fbhead">כל המדידות</h3><div class="scroll"><table><thead><tr><th>חודש</th><th>משקל</th><th>שינוי</th><th></th></tr></thead><tbody>'+
+    es.slice().reverse().map(function(e,i,arr){
+      var older=arr[i+1],diff=older?Math.round((e.kg-older.kg)*10)/10:null;
+      return '<tr><td>'+fMonth.format(parse(e.month+'-01'))+'</td><td>'+kgf(e.kg)+' ק״ג</td><td>'+(diff===null?'–':diff===0?'ללא שינוי':(diff>0?'+':'−')+kgf(Math.abs(diff)))+'</td><td><button class="btn link" data-act="del-weight" data-month="'+e.month+'">מחיקה</button></td></tr>';
+    }).join('')+'</tbody></table></div></section>';
+  return h;
+}
+function goalsHtml(){
+  var s=state.settings;
+  return '<form class="card" data-form="goals"><h3 class="fbhead">היעדים שלי</h3><p class="sub" style="margin-top:0">ערכי ברירת מחדל כלליים. אפשר להתאים אותם אליך, למשל לפי המלצה של דיאטנית או רופא.</p><div class="goals">'+
+    '<label for="g-kcal">קלוריות ליום<input id="g-kcal" name="kcal" type="number" min="500" max="6000" step="10" value="'+s.kcal+'" required data-keep></label>'+
+    '<label for="g-protein">חלבון ליום (גרם)<input id="g-protein" name="protein" type="number" min="0" max="500" value="'+s.protein+'" required data-keep></label>'+
+    '<label for="g-workouts">אימונים בשבוע<input id="g-workouts" name="workouts" type="number" min="0" max="21" value="'+s.workouts+'" required data-keep></label>'+
+    '<label for="g-minutes">דקות אימון בשבוע<input id="g-minutes" name="minutes" type="number" min="0" max="2000" value="'+s.minutes+'" required data-keep></label>'+
+    '<label for="g-height">גובה (ס״מ)<input id="g-height" name="height" type="number" min="100" max="230" value="'+(s.height||160)+'" required data-keep></label>'+
+    '<label for="g-age">גיל<input id="g-age" name="age" type="number" min="18" max="100" value="'+(s.age||DEFAULTS.age)+'" required data-keep></label>'+
+    '<label for="g-sex">מין<select id="g-sex" name="sex" data-keep><option value="f"'+(s.sex==='m'?'':' selected')+'>אישה</option><option value="m"'+(s.sex==='m'?' selected':'')+'>גבר</option></select></label>'+
+    '<label for="g-act" style="grid-column:1/-1">רמת פעילות יומיומית<select id="g-act" name="activity" data-keep>'+ACT.map(function(a){return '<option value="'+a[0]+'"'+((s.activity||DEFAULTS.activity)===a[0]?' selected':'')+'>'+a[1]+'</option>';}).join('')+'</select></label>'+
+    needsHtml(s)+
+    '<div class="act"><button class="btn primary" type="submit">שמירת יעדים</button><button class="btn" type="button" data-act="goals">סגירה</button></div></div></form>';
+}
+
+/* ---------- render ---------- */
+var STATUS={loading:'טוען את הנתונים…',offline:'הנתונים עדיין לא נטענו, ייתכן שהמידע המוצג אינו מעודכן.',memory:'האחסון אינו זמין בתצוגה הזו, ולכן מה שתזין כאן לא יישמר. פתח את הכלי מתוך Claude כדי לשמור נתונים.'};
+function render(){
+  var ae=document.activeElement,saved={};
+  document.querySelectorAll('[data-keep]').forEach(function(el){if(el.id) saved[el.id]=el.value;});
+  var focusId=ae&&ae.id&&ae.hasAttribute&&ae.hasAttribute('data-keep')?ae.id:null,sel=null;
+  try{if(focusId&&ae.selectionStart!=null) sel=[ae.selectionStart,ae.selectionEnd];}catch(e){}
+  $('#tabs').innerHTML=TABS.map(function(t){return '<button data-act="tab" data-view="'+t[0]+'"'+(state.view===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>';}).join('');
+  var st=$('#status');
+  if(STATUS[state.mode]){st.textContent=STATUS[state.mode];st.hidden=false;}else st.hidden=true;
+  var g=$('#goals');
+  g.hidden=!state.goalsOpen;
+  g.innerHTML=state.goalsOpen?goalsHtml():'';
+  $('#btnGoals').setAttribute('aria-expanded',state.goalsOpen?'true':'false');
+  var lp=$('#labs');
+  lp.hidden=!state.labsOpen;
+  lp.innerHTML=state.labsOpen?labsFormHtml():'';
+  $('#btnLabs').setAttribute('aria-expanded',state.labsOpen?'true':'false');
+  var v=state.view==='day'?viewDay():state.view==='week'?viewWeek():state.view==='month'?viewMonth():viewWeight();
+  $('#view').innerHTML=v;
+  Object.keys(saved).forEach(function(id){var el=document.getElementById(id);if(el&&el.hasAttribute('data-keep')) el.value=saved[id];});
+  if(focusId){
+    var f=document.getElementById(focusId);
+    if(f){f.focus();try{if(sel) f.setSelectionRange(sel[0],sel[1]);}catch(e){}}
+  }
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$('#toast');t.textContent=msg;t.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true;},3500);
+}
+
+/* ---------- events ---------- */
+function clampDate(k){var t=todayISO();return k>t?t:k;}
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');
+  if(!el||el.disabled) return;
+  var a=el.dataset.act;
+  if(a==='tab'){
+    state.view=el.dataset.view;
+    if(el.dataset.wm) state.wMonth=el.dataset.wm;
+    state.goalsOpen=false;
+  }else if(a==='goals'){
+    state.goalsOpen=!state.goalsOpen;state.labsOpen=false;
+  }else if(a==='labs'){
+    state.labsOpen=!state.labsOpen;state.goalsOpen=false;
+  }else if(a==='shift'){
+    state.date=clampDate(iso(addDays(parse(state.date),+el.dataset.n)));
+  }else if(a==='shift-week'){
+    state.date=clampDate(iso(addDays(parse(state.date),7*(+el.dataset.n))));
+  }else if(a==='shift-month'){
+    var d=parse(state.date),n=new Date(d.getFullYear(),d.getMonth()+(+el.dataset.n),1);
+    state.date=monthOf(iso(n))===monthOf(todayISO())?todayISO():iso(n);
+  }else if(a==='today'){
+    state.date=todayISO();
+  }else if(a==='open'){
+    state.date=el.dataset.date;state.view='day';
+  }else if(a==='del-food'){
+    var meal=el.dataset.meal,id=el.dataset.id;
+    mutateDay(state.date,function(d){d.meals[meal]=d.meals[meal].filter(function(x){return x.id!==id;});});
+    return;
+  }else if(a==='del-work'){
+    var wid=el.dataset.id;
+    mutateDay(state.date,function(d){d.workouts=d.workouts.filter(function(x){return x.id!==wid;});});
+    return;
+  }else if(a==='apply-needs'){
+    var gk=document.getElementById('g-kcal'),gp=document.getElementById('g-protein');
+    if(gk) gk.value=el.dataset.kcal;
+    if(gp) gp.value=el.dataset.protein;
+    toast('ההצעה הוכנסה לשדות. לחצי על "שמירת יעדים" כדי לשמור.');
+    return;
+  }else if(a==='estimate-work'){
+    estimateWorkout(state.date,el.dataset.id);
+    return;
+  }else if(a==='summarize-month'){
+    summarizeMonth(el.dataset.month);
+    return;
+  }else if(a==='summarize'){
+    summarize(state.date);
+    return;
+  }else if(a==='estimate'){
+    var em=el.dataset.meal,eid=el.dataset.id,day=state.days[state.date],found=day&&(day.meals[em]||[]).find(function(x){return x.id===eid;});
+    if(found) estimate(state.date,em,eid,found.name);
+    return;
+  }else if(a==='del-weight'){
+    var m=el.dataset.month;
+    delete state.weights[m];persist('w_'+m,null);
+  }
+  render();
+  if(a==='tab'||a==='open'||(a==='labs'&&state.labsOpen)) window.scrollTo(0,0);
+});
+document.addEventListener('submit',function(e){
+  var f=e.target;
+  if(!f.dataset||!f.dataset.form) return;
+  e.preventDefault();
+  var fd=new FormData(f),kind=f.dataset.form;
+  if(kind==='food'){
+    var name=String(fd.get('name')||'').trim();
+    if(!name) return;
+    var meal=f.dataset.meal;
+    var kcal=Math.max(0,Math.round(+fd.get('kcal')||0));
+    var protein=Math.max(0,Math.round((+fd.get('protein')||0)*10)/10);
+    f.reset();
+    var itemId=rid(),itemDate=state.date;
+    mutateDay(itemDate,function(d){d.meals[meal].push({id:itemId,name:name,kcal:kcal,protein:protein});});
+    if(sampleFn&&kcal===0&&protein===0) estimate(itemDate,meal,itemId,name);
+    var next=document.getElementById('fn-'+meal);if(next) next.focus();
+  }else if(kind==='work'){
+    var minutes=Math.round(+fd.get('minutes')||0);
+    if(minutes<1) return;
+    var type=String(fd.get('type')),intensity=String(fd.get('intensity')),note=String(fd.get('note')||'').trim();
+    var burned=Math.max(0,Math.round(+fd.get('burned')||0));
+    f.reset();
+    var workId=rid(),workDate=state.date;
+    mutateDay(workDate,function(d){d.workouts.push({id:workId,type:type,minutes:minutes,intensity:intensity,note:note,burned:burned});});
+    if(sampleFn&&!burned) estimateWorkout(workDate,workId);
+  }else if(kind==='goals'){
+    var g={};
+    ['kcal','protein','workouts','minutes','height','age'].forEach(function(k){g[k]=Math.max(0,Math.round(+fd.get(k)||0));});
+    if(g.height<100||g.height>230) g.height=DEFAULTS.height;
+    if(g.age<18||g.age>100) g.age=DEFAULTS.age;
+    g.sex=fd.get('sex')==='m'?'m':'f';
+    var actv=String(fd.get('activity')||'');
+    g.activity=ACT.some(function(a){return a[0]===actv;})?actv:DEFAULTS.activity;
+    if(g.kcal<1) g.kcal=DEFAULTS.kcal;
+    state.settings=Object.assign({},DEFAULTS,state.settings,g);
+    persist('settings',state.settings);
+    state.goalsOpen=false;
+    render();toast('היעדים נשמרו.');
+  }else if(kind==='labs'){
+    var labs={};
+    ['hba1c','glucose','tg','ldl','chol'].forEach(function(k){
+      var v=parseFloat(fd.get(k));
+      if(v>0&&v<2000) labs[k]=Math.round(v*10)/10;
+    });
+    var ld=String(fd.get('date')||'');
+    if(/^\d{4}-\d{2}$/.test(ld)) labs.date=ld;
+    state.settings=Object.assign({},state.settings,{labs:labs});
+    persist('settings',state.settings);
+    state.labsOpen=false;
+    render();toast('בדיקות הדם נשמרו.');
+  }else if(kind==='weight'){
+    var month=String(fd.get('month')||''),kg=Math.round((+fd.get('kg'))*10)/10;
+    if(!/^\d{4}-\d{2}$/.test(month)||!(kg>=20&&kg<=400)){toast('כדאי לבדוק את החודש ואת המשקל.');return;}
+    var rec={month:month,kg:kg};
+    state.weights[month]=rec;state.wMonth=month;
+    persist('w_'+month,rec);
+    render();toast('המשקל נשמר.');
+  }
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='jump'&&/^\d{4}-\d{2}-\d{2}$/.test(t.value)){state.date=clampDate(t.value);render();}
+  else if(t.id==='wmonth'&&/^\d{4}-\d{2}$/.test(t.value)){state.wMonth=t.value;render();}
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(!t.matches||!t.matches('form[data-form="food"] input[name="name"]')) return;
+  var hit=foodIndex()[t.value.trim()];
+  if(!hit) return;
+  var f=t.form,k=f.querySelector('input[name="kcal"]'),p=f.querySelector('input[name="protein"]');
+  if(k&&!k.value&&hit.kcal) k.value=hit.kcal;
+  if(p&&!p.value&&hit.protein) p.value=hit.protein;
+});
+
+/* ---------- start ---------- */
+render();
+(async function init(){
+  var db=null,uid=null;
+  try{
+    if(window.claude&&window.claude.use){
+      var r=await Promise.all([window.claude.use('db'),window.claude.use('user'),window.claude.use('sample')]);
+      db=r[0];
+      uid=r[1]?await r[1].id():null;
+      sampleFn=(r[2]&&typeof r[2].json==='function')?r[2]:null;
+    }
+  }catch(err){db=null;}
+  if(!db||!uid){state.mode='memory';render();return;}
+  col=db.collection('data/users/'+uid);
+  state.mode='loading';render();
+  var timer=setTimeout(function(){if(state.mode==='loading'){state.mode='offline';render();}},10000);
+  col.onSnapshot(function(snap){
+    if(!snap.metadata.fromCache){clearTimeout(timer);state.mode='live';}
+    ingest(snap);render();
+  },function(err){
+    clearTimeout(timer);
+    col=null;
+    state.mode='memory';render();
+  });
+})();
+})();
+</script>
+
+</body></html>
