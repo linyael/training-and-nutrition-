@@ -188,7 +188,7 @@ svg text{font-family:var(--font-body)}
     <h1>מעקב תזונה ואימון</h1>
     <div class="topbtns">
       <button class="btn" id="btn-labs" data-act="labs" aria-expanded="false">בדיקות דם</button>
-      <button class="btn" id="btn-tpl" data-act="tpl" aria-expanded="false">מאכלים קבועים</button>
+      <button class="btn" id="btn-tpl" data-act="tpl" aria-expanded="false">מועדפים</button>
       <button class="btn" id="btn-goals" data-act="goals" aria-expanded="false">יעדים</button>
       <button class="btn" id="btn-backup" data-act="backup" aria-expanded="false">גיבוי</button>
     </div>
@@ -733,14 +733,16 @@ function tplTotals(t){
   return o;
 }
 function tplPanelHtml(){
-  var L=tplList();
-  var h='<section class="card"><h3 class="fbhead">מאכלים קבועים</h3><p class="sub" style="margin-top:0">כדי לשמור מאכל קבוע, מזינים אותו פעם אחת ביום כלשהו ולוחצים על הכוכב ☆ שבשורה שלו. אחר כך אפשר להוסיף אותו בבחירה אחת מכל ארוחה, דרך "הוספת מאכל קבוע…".</p>';
-  if(!L.length) return h+'<p class="empty">עוד לא נשמרו מאכלים קבועים.</p><button class="btn" data-act="tpl">סגירה</button></section>';
-  h+='<ul class="items">'+L.map(function(t){
-    var tt=tplTotals(t);
-    return '<li class="item"><span class="in">'+esc(t.name)+'<span class="pr">'+esc((t.items||[]).map(function(i){return i.name;}).join(', '))+'</span></span><span class="num">'+nf(tt.kcal)+' קק״ל · '+kgf(Math.round(tt.protein*10)/10)+' ג׳ חלבון</span><button class="x" data-act="del-tpl" data-id="'+esc(t.id)+'" aria-label="מחיקת '+esc(t.name)+'">×</button></li>';
-  }).join('')+'</ul><button class="btn" data-act="tpl">סגירה</button></section>';
-  return h;
+  var L=tplList(),one=L.filter(function(t){return (t.items||[]).length===1;}),many=L.filter(function(t){return (t.items||[]).length>1;});
+  var h='<section class="card"><h3 class="fbhead">מועדפים</h3><p class="sub" style="margin-top:0">כדי לשמור <b>מאכל</b>, לוחצים על הכוכב ☆ שבשורה שלו. כדי לשמור <b>ארוחה שלמה</b> (כמה מאכלים יחד), לוחצים בכרטיס הארוחה על "שמירת כל הארוחה במועדפים". אחר כך מוסיפים אותם בבחירה אחת מכל ארוחה, דרך "הוספה מהמועדפים…".</p>';
+  if(!L.length) return h+'<p class="empty">עוד לא נשמרו מועדפים.</p><button class="btn" data-act="tpl">סגירה</button></section>';
+  var row=function(t){
+    var tt=tplTotals(t),multi=(t.items||[]).length>1;
+    return '<li class="item"><span class="in">'+esc(t.name)+(multi?'<span class="pr">'+esc(t.items.map(function(i){return i.name;}).join(', '))+'</span>':'')+'</span><span class="num">'+nf(tt.kcal)+' קק״ל · '+kgf(Math.round(tt.protein*10)/10)+' ג׳ חלבון</span><button class="x" data-act="del-tpl" data-id="'+esc(t.id)+'" aria-label="מחיקת '+esc(t.name)+'">×</button></li>';
+  };
+  if(one.length) h+='<h4 class="sub" style="margin:8px 0 0">מאכלים</h4><ul class="items">'+one.map(row).join('')+'</ul>';
+  if(many.length) h+='<h4 class="sub" style="margin:8px 0 0">ארוחות שלמות</h4><ul class="items">'+many.map(row).join('')+'</ul>';
+  return h+'<button class="btn" data-act="tpl">סגירה</button></section>';
 }
 
 /* ---------- backup and export ---------- */
@@ -1132,7 +1134,7 @@ function viewDay(){
         else if(sampleFn&&!(it.kcal>0)&&!(it.protein>0)) numHtml='<button class="btn link" data-act="estimate" data-meal="'+key+'" data-id="'+it.id+'">חישוב אוטומטי</button>';
         var sub=it.photo?'<span class="pr">📷 '+esc(it.portion||'הערכה לפי תמונה')+(it.note?' · '+esc(it.note):'')+'</span>':'';
         if(it.sugar!=null||it.satfat!=null) sub+='<span class="pr">'+pr('sugar')+'סוכר מוסף '+kgf(+it.sugar||0)+' ג׳ · '+pr('satfat')+'שומן רווי '+kgf(+it.satfat||0)+' ג׳</span>';
-        return '<li class="item"><span class="in">'+esc(it.name)+sub+'</span><span class="num"'+(anyEst(it)?' title="'+(it.photo?'הערכה של Claude לפי תמונה':'הערכה של Claude')+'"':'')+'>'+numHtml+'</span>'+(function(){var on=itemTplId(it);return '<button class="x star'+(on?' on':'')+'" data-act="tpl-item" data-meal="'+key+'" data-id="'+it.id+'" aria-pressed="'+(on?'true':'false')+'" title="'+(on?'הסרה מהמאכלים הקבועים':'שמירה כמאכל קבוע')+'" aria-label="'+(on?'הסרת '+esc(it.name)+' מהמאכלים הקבועים':'שמירת '+esc(it.name)+' כמאכל קבוע')+'">'+(on?'★':'☆')+'</button>';})()+'<button class="x" data-act="del-food" data-meal="'+key+'" data-id="'+it.id+'" aria-label="מחיקת '+esc(it.name)+'">×</button></li>';
+        return '<li class="item"><span class="in">'+esc(it.name)+sub+'</span><span class="num"'+(anyEst(it)?' title="'+(it.photo?'הערכה של Claude לפי תמונה':'הערכה של Claude')+'"':'')+'>'+numHtml+'</span>'+(function(){var on=itemTplId(it);return '<button class="x star'+(on?' on':'')+'" data-act="tpl-item" data-meal="'+key+'" data-id="'+it.id+'" aria-pressed="'+(on?'true':'false')+'" title="'+(on?'הסרה מהמועדפים':'שמירה במועדפים')+'" aria-label="'+(on?'הסרת '+esc(it.name)+' מהמועדפים':'שמירת '+esc(it.name)+' במועדפים')+'">'+(on?'★':'☆')+'</button>';})()+'<button class="x" data-act="del-food" data-meal="'+key+'" data-id="'+it.id+'" aria-label="מחיקת '+esc(it.name)+'">×</button></li>';
       }).join('')+'</ul>';
     }else{
       h+='<p class="empty">עוד לא הוזן דבר ב'+m[1]+'.</p>';
@@ -1149,9 +1151,17 @@ function viewDay(){
         '<input class="vh" type="file" accept="image/*" data-photo="'+key+'"'+(busyP?' disabled':'')+'></label>'+
         '<span class="sub">Claude יעריך מהתמונה את גודל המנה, הקלוריות, החלבון, הסיבים, הסוכר המוסף והשומן הרווי. אפשר לכתוב קודם בשדה "מה אכלת?" כדי לדייק.</span></div>';
     }
-    var tl=tplList();
-    if(tl.length){
-      h+='<div class="tplrow"><select data-tpl-meal="'+key+'" aria-label="הוספת מאכל קבוע ל'+m[1]+'"><option value="">הוספת מאכל קבוע…</option>'+tl.map(function(t){var tt=tplTotals(t);return '<option value="'+esc(t.id)+'">'+esc(t.name)+' ('+nf(tt.kcal)+' קק״ל)</option>';}).join('')+'</select></div>';
+    var tl=tplList(),tOne=tl.filter(function(t){return (t.items||[]).length===1;}),tMany=tl.filter(function(t){return (t.items||[]).length>1;});
+    var opt=function(t){var tt=tplTotals(t);return '<option value="'+esc(t.id)+'">'+esc(t.name)+' ('+nf(tt.kcal)+' קק״ל)</option>';};
+    if(state.tplSave===key&&items.length){
+      h+='<form class="tplrow" data-form="tpl" data-meal="'+key+'"><input id="tn-'+key+'" name="name" maxlength="60" placeholder="שם לארוחה, למשל: '+m[1]+' רגילה" aria-label="שם לארוחה במועדפים" required data-keep>'+
+        '<button class="btn primary" type="submit">שמירה</button><button class="btn" type="button" data-act="tpl-cancel">ביטול</button></form>';
+    }else if(tl.length||items.length>1){
+      h+='<div class="tplrow">'+
+        (tl.length?'<select data-tpl-meal="'+key+'" aria-label="הוספה מהמועדפים ל'+m[1]+'"><option value="">הוספה מהמועדפים…</option>'+
+          (tOne.length?'<optgroup label="מאכלים">'+tOne.map(opt).join('')+'</optgroup>':'')+
+          (tMany.length?'<optgroup label="ארוחות שלמות">'+tMany.map(opt).join('')+'</optgroup>':'')+'</select>':'')+
+        (items.length>1?'<button class="btn link" data-act="tpl-start" data-meal="'+key+'">שמירת כל הארוחה במועדפים</button>':'')+'</div>';
     }
     h+='</section>';
   });
@@ -1380,8 +1390,8 @@ document.addEventListener('click',function(e){
     var sit=(((state.days[state.date]||{}).meals||{})[el.dataset.meal]||[]).filter(function(x){return x.id===el.dataset.id;})[0];
     if(!sit) return;
     var ex=itemTplId(sit);
-    if(ex){delete state.tpls[ex];persist('t_'+ex,null);toast('הוסר מהמאכלים הקבועים: '+sit.name+'.');}
-    else{var nid=rid(),nt={id:nid,name:String(sit.name).trim().slice(0,60),meal:el.dataset.meal,items:[copyItem(sit)],at:Date.now()};state.tpls[nid]=nt;persist('t_'+nid,nt);toast('נשמר כמאכל קבוע: '+nt.name+'.');}
+    if(ex){delete state.tpls[ex];persist('t_'+ex,null);toast('הוסר מהמועדפים: '+sit.name+'.');}
+    else{var nid=rid(),nt={id:nid,name:String(sit.name).trim().slice(0,60),meal:el.dataset.meal,items:[copyItem(sit)],at:Date.now()};state.tpls[nid]=nt;persist('t_'+nid,nt);toast('נשמר במועדפים: '+nt.name+'.');}
   }else if(a==='tpl-start'){
     state.tplSave=el.dataset.meal;
     render();
@@ -1390,7 +1400,7 @@ document.addEventListener('click',function(e){
   }else if(a==='tpl-cancel'){
     state.tplSave=null;
   }else if(a==='del-tpl'){
-    var tid=el.dataset.id;delete state.tpls[tid];persist('t_'+tid,null);toast('המאכל הקבוע נמחק.');
+    var tid=el.dataset.id;delete state.tpls[tid];persist('t_'+tid,null);toast('נמחק מהמועדפים.');
   }else if(a==='backup-json'){
     saveFile('גיבוי-מעקב-תזונה-'+todayISO()+'.json',JSON.stringify(backupData(),null,1));return;
   }else if(a==='csv-daily'){
@@ -1519,7 +1529,7 @@ document.addEventListener('submit',function(e){
     var tid2=rid(),tpl={id:tid2,name:tname,meal:tmeal,items:titems.map(copyItem),at:Date.now()};
     state.tpls[tid2]=tpl;persist('t_'+tid2,tpl);
     state.tplSave=null;
-    render();toast('נשמרה ארוחה קבועה: '+tname+'.');
+    render();toast('הארוחה נשמרה במועדפים: '+tname+'.');
   }else if(kind==='weight'){
     var month=String(fd.get('month')||''),kg=Math.round((+fd.get('kg'))*10)/10;
     if(!/^\d{4}-\d{2}$/.test(month)||!(kg>=20&&kg<=400)){toast('כדאי לבדוק את החודש ואת המשקל.');return;}
